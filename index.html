@@ -256,6 +256,7 @@
         </div>
         <button id="btn-do-logout" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">🚪 Đăng xuất</button>
       </div>
+      <div id="auth-parent-xp-panel" class="hidden mb-3 rounded-2xl bg-indigo-50/80 border border-indigo-200 p-3 space-y-2"></div>
 
       <div class="flex bg-slate-100 p-1 rounded-xl mb-4">
         <button id="tab-auth-login" type="button" class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-sm">Đăng nhập</button>
@@ -311,8 +312,47 @@
     </div>
   </div>
 
+  <!-- Parent XP Adjustment Modal (Works on iOS PWA, Zalo, Safari, Chrome & Desktop — no prompt() needed) -->
+  <div id="modal-parent-xp" class="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-indigo-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wide text-indigo-600">⚡ Phụ huynh chỉnh XP</div>
+          <h3 id="pxp-child-name" class="text-base font-extrabold text-slate-900 mt-0.5">—</h3>
+        </div>
+        <button id="btn-close-pxp" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+      </div>
+      <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 flex items-center justify-between">
+        <span class="text-xs font-bold text-indigo-900">XP hiện tại:</span>
+        <span id="pxp-current-val" class="text-xl font-black text-indigo-700">⚡ 0 XP</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-extrabold text-slate-500 uppercase">Bấm nhanh tăng / giảm</div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-pxp-quick="-200" class="py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-extrabold">-200</button>
+          <button type="button" data-pxp-quick="-100" class="py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">-100</button>
+          <button type="button" data-pxp-quick="-50" class="py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold">-50</button>
+          <button type="button" data-pxp-set="0" class="py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">Về 0</button>
+          <button type="button" data-pxp-quick="50" class="py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold">+50</button>
+          <button type="button" data-pxp-quick="100" class="py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold">+100</button>
+          <button type="button" data-pxp-quick="200" class="py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-extrabold">+200</button>
+          <button type="button" data-pxp-quick="500" class="py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">+500</button>
+        </div>
+      </div>
+      <div class="space-y-2 pt-1 border-t border-slate-100">
+        <label class="block text-xs font-extrabold text-slate-700">Hoặc nhập số XP tùy ý:</label>
+        <input id="pxp-number-input" type="number" inputmode="numeric" min="0" placeholder="VD: 150, 500, 1000..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base font-extrabold text-indigo-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btn-pxp-add" type="button" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">➕ Cộng thêm</button>
+          <button id="btn-pxp-sub" type="button" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">➖ Trừ bớt</button>
+          <button id="btn-pxp-set" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">🎯 Đặt số này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-sm font-semibold"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] hidden bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-sm font-semibold"></div>
 
 <script>
 if (typeof window.lucide === "undefined") { window.lucide = { createIcons: function() {} }; }
@@ -15905,6 +15945,14 @@ function calcQuizScoreXP(pct) {
   if (pct >= 80) return 15;
   return 0;
 }
+function calcIeltsScoreXP(pct) {
+  if (pct >= 100) return 200;
+  if (pct >= 90) return 130;
+  if (pct >= 80) return 80;
+  if (pct >= 70) return 50;
+  if (pct >= 60) return 30;
+  return 0;
+}
 function addXP(points) {
   const u = store.profiles[appState.profile];
   u.xp += points;
@@ -19190,23 +19238,42 @@ function renderRewards() {
       ` : ""}
     </div>
 
-        <!-- CHÚ THÍCH THƯỞNG XP LÀM ĐỀ TIMO & TRẮC NGHIỆM -->
+        <!-- CHÚ THÍCH THƯỞNG XP LÀM ĐỀ TIMO, IELTS & TRẮC NGHIỆM -->
     <div class="bg-white rounded-3xl p-5 border border-indigo-200 shadow-sm space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2">
-        <h3 class="text-base sm:text-lg font-extrabold text-indigo-950">💡 Chú thích thưởng XP khi làm đề (Cần đúng từ 80% trở lên!)</h3>
-        <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-extrabold">Dưới 80% = 0 XP</span>
+        <h3 class="text-base sm:text-lg font-extrabold text-indigo-950">💡 Chú thích thưởng XP khi làm đề (TIMO • IELTS • Trắc nghiệm)</h3>
+        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">Làm chuẩn mốc để nhận thưởng!</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-200 space-y-1.5">
-          <div class="font-extrabold text-sm text-amber-950">🏆 Ôn thi TIMO (Khó hơn — thưởng cao hơn)</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-extrabold text-sm text-amber-950">🏆 Ôn thi TIMO</div>
+            <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 80% = 0 XP</span>
+          </div>
           <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
             <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +30 XP</span>
             <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +50 XP</span>
             <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +80 XP</span>
           </div>
         </div>
+        <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-extrabold text-sm text-emerald-950">🌍 Kho 500 Đề IELTS <span class="text-[11px] font-bold text-emerald-700">(Thưởng cao nhất!)</span></div>
+            <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 60% = 0 XP</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+            <span class="px-2 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +30 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +50 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +80 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +130 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-emerald-600 text-white">100%: +200 XP</span>
+          </div>
+        </div>
         <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-200 space-y-1.5">
-          <div class="font-extrabold text-sm text-indigo-950">📝 Trắc nghiệm &amp; Đảo đề SGK</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-extrabold text-sm text-indigo-950">📝 Trắc nghiệm &amp; Đảo đề SGK</div>
+            <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 80% = 0 XP</span>
+          </div>
           <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
             <span class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-700">80–89%: +15 XP</span>
             <span class="px-2.5 py-1 rounded-xl bg-white border border-sky-300 text-sky-700">90–99%: +25 XP</span>
@@ -20753,6 +20820,48 @@ function renderAiHub() {
 const IELTS_DATA = {"vocab": [{"theme": "Education", "word": "curriculum", "pos": "n", "ipa": "/kəˈrɪk.jə.ləm/", "vi": "chương trình giảng dạy", "collocation": "national curriculum • Schools should update their curriculum to include AI literacy."}, {"theme": "Education", "word": "pedagogy", "pos": "n", "ipa": "/ˈped.ə.ɡɒdʒ.i/", "vi": "phương pháp sư phạm", "collocation": "modern pedagogy • Interactive pedagogy improves student engagement significantly."}, {"theme": "Education", "word": "literacy", "pos": "n", "ipa": "/ˈlɪt.ər.ə.si/", "vi": "trình độ đọc viết / hiểu biết", "collocation": "digital literacy • Digital literacy is now as vital as traditional reading skills."}, {"theme": "Education", "word": "vocational", "pos": "adj", "ipa": "/vəʊˈkeɪ.ʃən.əl/", "vi": "thuộc đào tạo nghề", "collocation": "vocational training • Vocational training equips young people with practical job skills."}, {"theme": "Education", "word": "tertiary education", "pos": "n", "ipa": "/ˈtɜː.ʃər.i/", "vi": "giáo dục đại học / sau THPT", "collocation": "access to tertiary education • Scholarships widen access to tertiary education."}, {"theme": "Education", "word": "compulsory", "pos": "adj", "ipa": "/kəmˈpʌl.sər.i/", "vi": "bắt buộc", "collocation": "compulsory subject • Physical education remains a compulsory subject in schools."}, {"theme": "Education", "word": "holistic", "pos": "adj", "ipa": "/həʊˈlɪs.tɪk/", "vi": "toàn diện", "collocation": "holistic development • Extracurricular clubs promote children's holistic development."}, {"theme": "Education", "word": "academic attainment", "pos": "n", "ipa": "/əˈteɪn.mənt/", "vi": "thành tích học tập", "collocation": "high academic attainment • Parental support strongly predicts academic attainment."}, {"theme": "Education", "word": "rote learning", "pos": "n", "ipa": "/rəʊt ˈlɜː.nɪŋ/", "vi": "học vẹt, học thuộc lòng máy móc", "collocation": "rely on rote learning • Over-reliance on rote learning stifles critical thinking."}, {"theme": "Education", "word": "tuition fees", "pos": "n", "ipa": "/tjuˈɪʃ.ən fiːz/", "vi": "học phí", "collocation": "escalating tuition fees • Escalating tuition fees deter low-income applicants."}, {"theme": "Environment", "word": "mitigate", "pos": "v", "ipa": "/ˈmɪt.ɪ.ɡeɪt/", "vi": "giảm nhẹ, làm dịu bớt", "collocation": "mitigate climate change • Reforestation helps mitigate the impacts of climate change."}, {"theme": "Environment", "word": "biodiversity", "pos": "n", "ipa": "/ˌbaɪ.əʊ.daɪˈvɜː.sə.ti/", "vi": "đa dạng sinh học", "collocation": "loss of biodiversity • Deforestation accelerates the loss of biodiversity."}, {"theme": "Environment", "word": "renewable energy", "pos": "n", "ipa": "/rɪˈnjuː.ə.bəl/", "vi": "năng lượng tái tạo", "collocation": "transition to renewable energy • Nations must accelerate the transition to renewable energy."}, {"theme": "Environment", "word": "carbon footprint", "pos": "n", "ipa": "/ˈkɑː.bən ˈfʊt.prɪnt/", "vi": "lượng khí thải carbon", "collocation": "reduce one's carbon footprint • Using public transport reduces our carbon footprint."}, {"theme": "Environment", "word": "deforestation", "pos": "n", "ipa": "/diːˌfɒr.ɪˈsteɪ.ʃən/", "vi": "nạn phá rừng", "collocation": "rampant deforestation • Rampant deforestation leads to severe soil erosion."}, {"theme": "Environment", "word": "sustainable", "pos": "adj", "ipa": "/səˈsteɪ.nə.bəl/", "vi": "bền vững", "collocation": "sustainable development • Sustainable development balances growth with ecology."}, {"theme": "Environment", "word": "biodegradable", "pos": "adj", "ipa": "/ˌbaɪ.əʊ.dɪˈɡreɪ.də.bəl/", "vi": "phân hủy sinh học được", "collocation": "biodegradable packaging • Supermarkets are switching to biodegradable packaging."}, {"theme": "Environment", "word": "ecosystem", "pos": "n", "ipa": "/ˈiː.kəʊˌsɪs.təm/", "vi": "hệ sinh thái", "collocation": "fragile ecosystem • Plastic waste threatens fragile marine ecosystems."}, {"theme": "Environment", "word": "emissions", "pos": "n", "ipa": "/ɪˈmɪʃ.ənz/", "vi": "khí thải", "collocation": "greenhouse gas emissions • Stricter laws are needed to curb industrial emissions."}, {"theme": "Environment", "word": "conservation", "pos": "n", "ipa": "/ˌkɒn.səˈveɪ.ʃən/", "vi": "sự bảo tồn", "collocation": "wildlife conservation • Ecotourism can generate funds for wildlife conservation."}, {"theme": "Technology", "word": "ubiquitous", "pos": "adj", "ipa": "/juːˈbɪk.wɪ.təs/", "vi": "có mặt khắp nơi", "collocation": "become ubiquitous • Smartphones have become ubiquitous in modern classrooms."}, {"theme": "Technology", "word": "automation", "pos": "n", "ipa": "/ˌɔː.təˈmeɪ.ʃən/", "vi": "tự động hóa", "collocation": "workplace automation • Automation may displace repetitive manual jobs."}, {"theme": "Technology", "word": "breakthrough", "pos": "n", "ipa": "/ˈbreɪk.θruː/", "vi": "bước đột phá", "collocation": "technological breakthrough • AI represents a major technological breakthrough."}, {"theme": "Technology", "word": "obsolete", "pos": "adj", "ipa": "/ˌɒb.səˈliːt/", "vi": "lỗi thời, không còn dùng nữa", "collocation": "render obsolete • Streaming platforms rendered DVD players virtually obsolete."}, {"theme": "Technology", "word": "cybersecurity", "pos": "n", "ipa": "/ˌsaɪ.bə.sɪˈkjʊə.rə.ti/", "vi": "an ninh mạng", "collocation": "cybersecurity threats • Banks invest heavily to counter cybersecurity threats."}, {"theme": "Technology", "word": "algorithm", "pos": "n", "ipa": "/ˈæl.ɡə.rɪ.ðəm/", "vi": "thuật toán", "collocation": "recommendation algorithm • Social media algorithms can create echo chambers."}, {"theme": "Technology", "word": "innovation", "pos": "n", "ipa": "/ˌɪn.əˈveɪ.ʃən/", "vi": "sự đổi mới sáng tạo", "collocation": "foster innovation • Government grants help foster technological innovation."}, {"theme": "Technology", "word": "privacy", "pos": "n", "ipa": "/ˈprɪv.ə.si/", "vi": "quyền riêng tư", "collocation": "invade personal privacy • Facial recognition raises concerns over personal privacy."}, {"theme": "Technology", "word": "cutting-edge", "pos": "adj", "ipa": "/ˌkʌt.ɪŋˈedʒ/", "vi": "tiên tiến nhất, tối tân", "collocation": "cutting-edge research • The hospital uses cutting-edge diagnostic equipment."}, {"theme": "Technology", "word": "digital divide", "pos": "n", "ipa": "/ˈdɪdʒ.ɪ.təl dɪˈvaɪd/", "vi": "khoảng cách số", "collocation": "bridge the digital divide • Rural broadband helps bridge the digital divide."}, {"theme": "Health", "word": "sedentary", "pos": "adj", "ipa": "/ˈsed.ən.tər.i/", "vi": "ít vận động, ngồi nhiều", "collocation": "sedentary lifestyle • A sedentary lifestyle increases the risk of heart disease."}, {"theme": "Health", "word": "obesity", "pos": "n", "ipa": "/əʊˈbiː.sə.ti/", "vi": "bệnh béo phì", "collocation": "childhood obesity • Sugary drinks are a primary driver of childhood obesity."}, {"theme": "Health", "word": "preventive", "pos": "adj", "ipa": "/prɪˈven.tɪv/", "vi": "phòng ngừa", "collocation": "preventive healthcare • Preventive healthcare lowers long-term medical costs."}, {"theme": "Health", "word": "nutritious", "pos": "adj", "ipa": "/njuːˈtrɪʃ.əs/", "vi": "giàu dinh dưỡng", "collocation": "nutritious diet • A balanced, nutritious diet boosts children's immunity."}, {"theme": "Health", "word": "longevity", "pos": "n", "ipa": "/lɒnˈdʒev.ə.ti/", "vi": "tuổi thọ", "collocation": "increase human longevity • Medical advances have greatly increased human longevity."}, {"theme": "Health", "word": "well-being", "pos": "n", "ipa": "/ˌwelˈbiː.ɪŋ/", "vi": "sức khỏe & hạnh phúc toàn diện", "collocation": "mental well-being • Regular outdoor exercise enhances mental well-being."}, {"theme": "Health", "word": "chronic", "pos": "adj", "ipa": "/ˈkrɒn.ɪk/", "vi": "mãn tính", "collocation": "chronic illness • Air pollution exacerbates chronic respiratory illnesses."}, {"theme": "Health", "word": "epidemic", "pos": "n", "ipa": "/ˌep.ɪˈdem.ɪk/", "vi": "dịch bệnh", "collocation": "contain an epidemic • Rapid vaccination helps contain an epidemic."}, {"theme": "Health", "word": "immunisation", "pos": "n", "ipa": "/ˌɪm.jʊ.naɪˈzeɪ.ʃən/", "vi": "sự tiêm chủng", "collocation": "mass immunisation • Mass immunisation has eradicated several deadly diseases."}, {"theme": "Health", "word": "malnutrition", "pos": "n", "ipa": "/ˌmæl.njuːˈtrɪʃ.ən/", "vi": "suy dinh dưỡng", "collocation": "combat malnutrition • School meal programmes help combat child malnutrition."}, {"theme": "Work & Economy", "word": "remuneration", "pos": "n", "ipa": "/rɪˌmjuː.nəˈreɪ.ʃən/", "vi": "thù lao, tiền lương", "collocation": "competitive remuneration • Competitive remuneration helps retain skilled staff."}, {"theme": "Work & Economy", "word": "productivity", "pos": "n", "ipa": "/ˌprɒd.ʌkˈtɪv.ə.ti/", "vi": "năng suất lao động", "collocation": "boost productivity • Flexible working hours can boost employee productivity."}, {"theme": "Work & Economy", "word": "entrepreneurship", "pos": "n", "ipa": "/ˌɒn.trə.prəˈnɜː.ʃɪp/", "vi": "tinh thần khởi nghiệp", "collocation": "encourage entrepreneurship • Universities increasingly encourage entrepreneurship."}, {"theme": "Work & Economy", "word": "inflation", "pos": "n", "ipa": "/ɪnˈfleɪ.ʃən/", "vi": "lạm phát", "collocation": "curb inflation • Central banks raise interest rates to curb high inflation."}, {"theme": "Work & Economy", "word": "work-life balance", "pos": "n", "ipa": "/ˌwɜːk.laɪf ˈbæl.əns/", "vi": "cân bằng công việc – cuộc sống", "collocation": "achieve work-life balance • Remote work improves work-life balance for parents."}, {"theme": "Work & Economy", "word": "unemployment", "pos": "n", "ipa": "/ˌʌn.ɪmˈplɔɪ.mənt/", "vi": "tình trạng thất nghiệp", "collocation": "youth unemployment • Retraining schemes aim to reduce youth unemployment."}, {"theme": "Work & Economy", "word": "lucrative", "pos": "adj", "ipa": "/ˈluː.krə.tɪv/", "vi": "sinh lời cao, béo bở", "collocation": "lucrative career • Software engineering is widely viewed as a lucrative career."}, {"theme": "Work & Economy", "word": "recession", "pos": "n", "ipa": "/rɪˈseʃ.ən/", "vi": "suy thoái kinh tế", "collocation": "economic recession • Small businesses struggle most during an economic recession."}, {"theme": "Work & Economy", "word": "subsidy", "pos": "n", "ipa": "/ˈsʌb.sɪ.di/", "vi": "trợ cấp của nhà nước", "collocation": "government subsidy • Electric vehicles grew rapidly thanks to government subsidies."}, {"theme": "Work & Economy", "word": "disparity", "pos": "n", "ipa": "/dɪˈspær.ə.ti/", "vi": "sự chênh lệch, bất bình đẳng", "collocation": "income disparity • Widening income disparity threatens social cohesion."}, {"theme": "Urbanisation", "word": "congestion", "pos": "n", "ipa": "/kənˈdʒes.tʃən/", "vi": "tắc nghẽn giao thông", "collocation": "traffic congestion • Expanding metro lines alleviates urban traffic congestion."}, {"theme": "Urbanisation", "word": "infrastructure", "pos": "n", "ipa": "/ˈɪn.frə.strʌk.tʃər/", "vi": "cơ sở hạ tầng", "collocation": "public infrastructure • Rapid urbanisation puts immense pressure on infrastructure."}, {"theme": "Urbanisation", "word": "commute", "pos": "v/n", "ipa": "/kəˈmjuːt/", "vi": "đi lại hằng ngày (đi làm/học)", "collocation": "daily commute • High-speed rail cuts the daily commute in half."}, {"theme": "Urbanisation", "word": "metropolis", "pos": "n", "ipa": "/məˈtrɒp.ə.lɪs/", "vi": "đô thị lớn", "collocation": "bustling metropolis • Hanoi has transformed into a bustling modern metropolis."}, {"theme": "Urbanisation", "word": "urban sprawl", "pos": "n", "ipa": "/ˈɜː.bən sprɔːl/", "vi": "sự đô thị hóa tràn lan", "collocation": "control urban sprawl • Green belts are created to control urban sprawl."}, {"theme": "Urbanisation", "word": "affordable housing", "pos": "n", "ipa": "/əˈfɔː.də.bəl/", "vi": "nhà ở giá phải chăng", "collocation": "shortage of affordable housing • Young families face a shortage of affordable housing."}, {"theme": "Urbanisation", "word": "pedestrianise", "pos": "v", "ipa": "/pəˈdes.tri.ə.naɪz/", "vi": "chuyển thành phố đi bộ", "collocation": "pedestrianise the centre • Pedestrianising historic streets boosts local tourism."}, {"theme": "Urbanisation", "word": "amenities", "pos": "n", "ipa": "/əˈmiː.nə.tiz/", "vi": "tiện ích công cộng", "collocation": "local amenities • Residents value parks, libraries, and other local amenities."}, {"theme": "Urbanisation", "word": "overpopulation", "pos": "n", "ipa": "/ˌəʊ.vəˌpɒp.jʊˈleɪ.ʃən/", "vi": "bùng nổ / quá tải dân số", "collocation": "combat overpopulation • Overpopulation strains housing, water, and healthcare."}, {"theme": "Urbanisation", "word": "sanitation", "pos": "n", "ipa": "/ˌsæn.ɪˈteɪ.ʃən/", "vi": "hệ thống vệ sinh", "collocation": "proper sanitation • Clean water and proper sanitation are basic human rights."}, {"theme": "Culture & Media", "word": "heritage", "pos": "n", "ipa": "/ˈher.ɪ.tɪdʒ/", "vi": "di sản văn hóa", "collocation": "cultural heritage • Preserving cultural heritage strengthens national identity."}, {"theme": "Culture & Media", "word": "globalisation", "pos": "n", "ipa": "/ˌɡləʊ.bəl.aɪˈzeɪ.ʃən/", "vi": "toàn cầu hóa", "collocation": "impact of globalisation • Globalisation promotes trade but may erode local customs."}, {"theme": "Culture & Media", "word": "misinformation", "pos": "n", "ipa": "/ˌmɪs.ɪn.fəˈmeɪ.ʃən/", "vi": "thông tin sai lệch", "collocation": "combat misinformation • Fact-checking helps combat online misinformation."}, {"theme": "Culture & Media", "word": "consumerism", "pos": "n", "ipa": "/kənˈsjuː.mə.rɪ.zəm/", "vi": "chủ nghĩa tiêu dùng", "collocation": "excessive consumerism • Excessive consumerism fuels waste and personal debt."}, {"theme": "Culture & Media", "word": "censorship", "pos": "n", "ipa": "/ˈsen.sə.ʃɪp/", "vi": "sự kiểm duyệt", "collocation": "media censorship • Debates continue over online safety versus censorship."}, {"theme": "Culture & Media", "word": "assimilation", "pos": "n", "ipa": "/əˌsɪm.ɪˈleɪ.ʃən/", "vi": "sự đồng hóa văn hóa", "collocation": "cultural assimilation • Multiculturalism values diversity over forced assimilation."}, {"theme": "Culture & Media", "word": "altruism", "pos": "n", "ipa": "/ˈæl.tru.ɪ.zəm/", "vi": "lòng vị tha", "collocation": "act of altruism • Volunteering fosters altruism and community spirit."}, {"theme": "Culture & Media", "word": "cohesion", "pos": "n", "ipa": "/kəʊˈhiː.ʒən/", "vi": "sự gắn kết xã hội", "collocation": "social cohesion • Public festivals strengthen social cohesion in diverse cities."}, {"theme": "Culture & Media", "word": "deterrent", "pos": "n", "ipa": "/dɪˈter.ənt/", "vi": "biện pháp răn đe", "collocation": "effective deterrent • Heavy fines act as an effective deterrent against littering."}, {"theme": "Culture & Media", "word": "rehabilitation", "pos": "n", "ipa": "/ˌriː.həˌbɪl.ɪˈteɪ.ʃən/", "vi": "sự cải tạo / phục hồi", "collocation": "offender rehabilitation • Education programmes aid offender rehabilitation."}, {"theme": "Academic Verbs", "word": "exacerbate", "pos": "v", "ipa": "/ɪɡˈzæs.ə.beɪt/", "vi": "làm trầm trọng thêm", "collocation": "exacerbate the problem • Droughts exacerbate food shortages in arid regions."}, {"theme": "Academic Verbs", "word": "alleviate", "pos": "v", "ipa": "/əˈliː.vi.eɪt/", "vi": "làm giảm bớt (khó khăn/đau đớn)", "collocation": "alleviate poverty • Micro-loans help alleviate rural poverty."}, {"theme": "Academic Verbs", "word": "fluctuate", "pos": "v", "ipa": "/ˈflʌk.tʃu.eɪt/", "vi": "dao động, lên xuống thất thường", "collocation": "fluctuate sharply • Oil prices fluctuated sharply between 2015 and 2025."}, {"theme": "Academic Verbs", "word": "plummet", "pos": "v", "ipa": "/ˈplʌm.ɪt/", "vi": "giảm mạnh đột ngột", "collocation": "plummet dramatically • Newspaper sales plummeted after 2010."}, {"theme": "Academic Verbs", "word": "skyrocket", "pos": "v", "ipa": "/ˈskaɪ.rɒk.ɪt/", "vi": "tăng vọt", "collocation": "costs skyrocketed • Housing costs skyrocketed in major capitals."}, {"theme": "Academic Verbs", "word": "corroborate", "pos": "v", "ipa": "/kəˈrɒb.ə.reɪt/", "vi": "chứng thực, củng cố bằng chứng", "collocation": "corroborate the findings • Recent studies corroborate earlier climate findings."}, {"theme": "Academic Verbs", "word": "detrimental", "pos": "adj", "ipa": "/ˌdet.rɪˈmen.təl/", "vi": "có hại, gây bất lợi", "collocation": "detrimental effect • Excessive screen time has a detrimental effect on sleep."}, {"theme": "Academic Verbs", "word": "paramount", "pos": "adj", "ipa": "/ˈpær.ə.maʊnt/", "vi": "tối quan trọng", "collocation": "of paramount importance • Child safety online is of paramount importance."}, {"theme": "Academic Verbs", "word": "feasible", "pos": "adj", "ipa": "/ˈfiː.zə.bəl/", "vi": "khả thi", "collocation": "economically feasible • Solar power is now economically feasible worldwide."}, {"theme": "Academic Verbs", "word": "unprecedented", "pos": "adj", "ipa": "/ʌnˈpres.ɪ.den.tɪd/", "vi": "chưa từng có tiền lệ", "collocation": "unprecedented scale • AI adoption is occurring on an unprecedented scale."}], "grammar": [{"title": "1. Hệ thống 12 Thì & Phối hợp thì học thuật", "band": "Band 6.5–8.0", "rule": "Writing Task 1 dùng Past Simple cho số liệu quá khứ, Present Simple cho quy trình/biểu đồ không năm, Future/Predictions (is projected to) cho năm tương lai. Present Perfect diễn tả xu hướng từ quá khứ tới nay.", "example": "In 2010, sales stood at 40%, whereas by 2030 they are projected to reach 75%."}, {"title": "2. Mệnh đề quan hệ & Rút gọn (Relative Clauses)", "band": "Band 7.0–8.5", "rule": "Dùng which/who/whose/where để nối câu mạch lạc. Rút gọn chủ động bằng V-ing, bị động bằng V3/ed, và dùng ', which + V' để thay thế cả mệnh đề trước.", "example": "Cities investing in metro systems, which reduces congestion, enjoy cleaner air."}, {"title": "3. Câu bị động học thuật & Bị động khách quan", "band": "Band 7.0–8.0", "rule": "Tạo văn phong khách quan (Writing Task 1 Process & Task 2): 'It is widely believed/argued that...' hoặc 'S + is/are thought to + V / to have V3'.", "example": "Raw cocoa beans are fermented, dried in the sun, and transported to factories."}, {"title": "4. Câu điều kiện (0, 1, 2, 3, Mixed) & Đảo ngữ", "band": "Band 7.5–8.5", "rule": "Loại 2: If + V2/were, would V; Loại 3: If + had V3, would have V3. Đảo ngữ bỏ If ăn điểm GRA cao: Should + S + V; Were + S + to V; Had + S + V3.", "example": "Were governments to subsidise public transit, private car usage would decline."}, {"title": "5. Câu phức, Liên từ nhượng bộ & Nguyên nhân – Kết quả", "band": "Band 7.0–8.5", "rule": "Phân biệt Although/Even though/Whereas (+ Clause) với Despite/In spite of (+ N/V-ing). Nguyên nhân: Because/Since (+ Clause) vs Due to/Owing to (+ N).", "example": "Despite facing tight budgets, many schools prioritise digital infrastructure."}, {"title": "6. Đảo ngữ nhấn mạnh (Inversion)", "band": "Band 7.5–9.0", "rule": "Đưa trạng từ phủ định/hạn chế lên đầu câu + đảo trợ động từ trước chủ ngữ: Not only + aux + S + V... but also; Rarely/Seldom/Little; Only by + V-ing + aux + S + V.", "example": "Not only does reading expand vocabulary, but it also sharpens analytical skills."}, {"title": "7. Danh từ hóa (Nominalisation) — Bí quyết Writing 8.0", "band": "Band 8.0–9.0", "rule": "Chuyển động từ/tính từ thành cụm danh từ để câu học thuật, súc tích hơn (VD: 'people consume too much sugar' → 'excessive sugar consumption').", "example": "The rapid proliferation of smartphones has altered interpersonal communication."}, {"title": "8. Ngôn ngữ rào đón học thuật (Hedging)", "band": "Band 7.0–8.5", "rule": "Tránh khẳng định cực đoan (always, never, 100%). Dùng: tend to, appear to, is likely to, arguably, to some extent, may contribute to.", "example": "Excessive social media use is likely to contribute to sleep deprivation among teens."}, {"title": "9. So sánh nâng cao & Mô tả số liệu Task 1", "band": "Band 7.0–8.5", "rule": "Cấu trúc so sánh bội số (twice/three times as high as), so sánh kép (The more..., the more...), và dùng 'respectively' để liệt kê 2 số liệu tương ứng.", "example": "In 2020, wind and solar accounted for 18% and 12% of electricity, respectively."}, {"title": "10. Mệnh đề phân từ (Participle Clauses)", "band": "Band 7.5–8.5", "rule": "Hai mệnh đề cùng chủ ngữ có thể rút gọn mệnh đề đầu thành V-ing (chủ động), V3/ed (bị động) hoặc Having + V3 (xảy ra trước).", "example": "Having analysed the survey data, researchers concluded that remote work raises morale."}, {"title": "11. Mệnh đề danh từ (Noun Clauses)", "band": "Band 7.0–8.0", "rule": "Dùng That-clause, What-clause, Whether-clause làm chủ ngữ hoặc tân ngữ giúp câu linh hoạt, tự nhiên.", "example": "Whether artificial intelligence will create more jobs than it replaces remains debated."}, {"title": "12. Hòa hợp Chủ – Vị & Mạo từ học thuật", "band": "Band 6.5–7.5", "rule": "'The number of + N số nhiều + V số ít' vs 'A number of + N số nhiều + V số nhiều'. Danh từ không đếm được học thuật (information, advice, equipment, research, evidence) KHÔNG thêm -s.", "example": "The number of university applicants has risen, whereas a number of courses have changed."}], "pronunciation": [{"title": "Nguyên âm ngắn vs dài (/ɪ/ – /iː/, /ʊ/ – /uː/, /ʌ/ – /ɑː/)", "tag": "Minimal Pairs", "rule": "Phân biệt độ dài và khẩu hình: ship /ʃɪp/ ≠ sheep /ʃiːp/; live /lɪv/ ≠ leave /liːv/; full /fʊl/ ≠ fool /fuːl/; cut /kʌt/ ≠ cart /kɑːt/.", "samples": "ship, sheep, live, leave, full, fool"}, {"title": "Nguyên âm đôi (8 Diphthongs: /eɪ, aɪ, ɔɪ, aʊ, əʊ, ɪə, eə, ʊə/)", "tag": "Diphthongs", "rule": "Lướt mượt từ âm đầu sang âm thứ hai, không đọc cộc như tiếng Việt: make /meɪk/, time /taɪm/, go /ɡəʊ/, near /nɪə/.", "samples": "make, time, choice, house, go, near, care, tour"}, {"title": "Phụ âm răng /θ/ và /ð/ (th vô thanh & hữu thanh)", "tag": "Lỗi người Việt #1", "rule": "Đặt nhẹ đầu lưỡi giữa hai hàm răng rồi thổi hơi: /θ/ (think, thank, health — không rung cổ) và /ð/ (this, that, mother — rung dây thanh). Không đọc thành /t/ hay /d/!", "samples": "think, health, three, this, mother, weather"}, {"title": "Âm cuối (Ending Sounds: -s/-es, -ed, -t, -k, -p, -d)", "tag": "Lỗi người Việt #2", "rule": "Phát âm rõ âm cuối quyết định Band ≥ 6.5: -ed đọc /ɪd/ sau t,d (wanted); /t/ sau âm vô thanh (worked, watched); /d/ sau âm hữu thanh (played). -s/-es đọc /ɪz/ sau s,z,ʃ,tʃ,dʒ.", "samples": "wanted, worked, played, watches, books, dogs"}, {"title": "Trọng âm từ & Trọng âm câu (Word & Sentence Stress)", "tag": "Band 7.0+", "rule": "Danh/tính từ 2 âm tiết thường nhấn âm 1 (PREsent, REcord); động từ nhấn âm 2 (preSENT, reCORD). Đuôi -tion, -sion, -ic nhấn ngay trước nó (eduCAtion, ecoNOmic). Nhấn vào từ mang nội dung (content words).", "samples": "education, economic, photograph, photography"}, {"title": "Nối âm & Ngữ điệu tự nhiên (Connected Speech & Intonation)", "tag": "Band 7.5–9.0", "rule": "Nối phụ âm cuối với nguyên âm đầu (an_apple, turn_it_off); ngữ điệu đi xuống ở câu trần thuật & Wh-questions, đi lên ở Yes/No questions và liệt kê mở.", "samples": "an apple, turn it off, not at all, what do you think"}], "skills": [{"id": "listening", "name": "Listening", "icon": "headphones", "color": "sky", "format": "4 Parts • 40 câu • 30 phút nghe (+ 10 phút điền phiếu giấy / 2 phút kiểm tra máy tính)", "structure": ["Part 1 (Q1–10): Hội thoại đời sống 2 người (đặt phòng, đăng kí khóa học, điền biểu mẫu — dễ nhất, mục tiêu 9–10/10).", "Part 2 (Q11–20): Độc thoại tình huống xã hội (giới thiệu công viên, bảo tàng, bản đồ — hay có dạng Map Labelling).", "Part 3 (Q21–30): Thảo luận học thuật 2–4 người (sinh viên & giảng viên bàn đồ án — nhiều Multiple Choice & Matching).", "Part 4 (Q31–40): Bài giảng đại học (độc thoại liên tục không ngắt giữa chừng — điền từ Note Completion)."], "strategies": ["Đọc kĩ giới hạn từ (VD: ONE WORD AND/OR A NUMBER) trước khi nghe; đoán loại từ cần điền (Danh/Tính/Động từ, số ít/nhiều).", "Cảnh giác bẫy Distractors: người nói hay tự sửa lại bằng 'actually, oh wait, sorry, I changed my mind, not X but Y'.", "Nghe theo ý nghĩa & từ đồng nghĩa (Paraphrase) chứ không chờ đúng y nguyên từ khóa trên đề.", "Lỡ 1 câu thì BỎ QUA NGAY để bám kịp câu tiếp theo theo tiêu đề/mốc chuyển ý (Signposting: 'Now let's turn to...')."]}, {"id": "reading", "name": "Reading", "icon": "book-open", "color": "emerald", "format": "3 Passages học thuật • 40 câu • 60 phút (không có thời gian phụ chép đáp án)", "structure": ["Passage 1 (~900 từ, dễ nhất): phân bổ 15–17 phút.", "Passage 2 (~950 từ, trung bình): phân bổ 20 phút.", "Passage 3 (~1 000 từ, khó nhất, nhiều lập luận): phân bổ 23–25 phút.", "Thang Band Academic tham khảo: 23/40 ≈ 6.0 | 27/40 ≈ 6.5 | 30/40 ≈ 7.0 | 33/40 ≈ 7.5 | 35/40 ≈ 8.0 | 39/40 ≈ 9.0."], "strategies": ["True / False / Not Given: TRUE = khớp hoàn toàn ý bài; FALSE = MÂU THUẪN trực tiếp với bài; NOT GIVEN = bài KHÔNG đề cập hoặc không đủ dữ kiện để kết luận.", "Skimming (đọc câu đầu & câu cuối mỗi đoạn lấy ý chính cho Matching Headings) + Scanning (quét tên riêng, năm, số liệu).", "Làm các câu theo thứ tự đoạn văn trước (TFNG, Gap-fill, MCQ) rồi mới quay lại Matching Headings/Information.", "Kiểm tra chính tả và số ít/số nhiều ở câu điền từ — sao chép CHÍNH XÁC từ trong bài đọc."]}, {"id": "writing", "name": "Writing", "icon": "pen-tool", "color": "indigo", "format": "2 Tasks • 60 phút • Task 1 (20p, ≥150 từ, 1/3 điểm) + Task 2 (40p, ≥250 từ, 2/3 điểm)", "structure": ["4 tiêu chí chấm điểm (25% mỗi tiêu chí): Task Achievement/Response (TA/TR) • Coherence & Cohesion (CC) • Lexical Resource (LR) • Grammatical Range & Accuracy (GRA).", "Task 1 Academic (7 dạng): Line Graph, Bar Chart, Pie Chart, Table, Process, Map, Mixed Charts. Bố cục 4 đoạn: Intro (Paraphrase) → Overview (2 xu hướng lớn, KHÔNG số liệu) → Body 1 → Body 2.", "Task 2 (5 dạng): Opinion (Agree/Disagree), Discussion (Both Views), Advantages & Disadvantages, Problem & Solution, Two-part Question.", "Công thức đoạn thân bài PEEL: Point (Câu chủ đề) → Explanation (Giải thích) → Example (Ví dụ cụ thể) → Link (Kết nối luận điểm)."], "strategies": ["Dành 5 phút lập dàn ý Task 2 trước khi viết để đảm bảo luận điểm rõ ràng, không lạc đề.", "Task 1 BẮT BUỘC có đoạn Overview nêu bức tranh toàn cảnh (nếu thiếu Overview, điểm TA bị khống chế ≤ 5.0!).", "Không viết tắt (don't → do not), không dùng từ lóng; dùng ngôn ngữ rào đón (Hedging) và từ nối tự nhiên.", "Dành 3–5 phút cuối soát lỗi chính tả, chia động từ, mạo từ và số lượng từ."]}, {"id": "speaking", "name": "Speaking", "icon": "mic", "color": "rose", "format": "3 Parts • 11–14 phút • Phỏng vấn trực tiếp 1-1 với giám khảo", "structure": ["4 tiêu chí (25% mỗi tiêu chí): Fluency & Coherence • Lexical Resource • Grammatical Range & Accuracy • Pronunciation.", "Part 1 (4–5 phút): Câu hỏi quen thuộc (Hometown, Study/Work, Hobbies, Weather...). Dùng công thức A.R.E.A (Answer → Reason → Example → Alternative), trả lời 2–4 câu tự nhiên.", "Part 2 (3–4 phút): Thẻ chủ đề Cue Card (1 phút chuẩn bị + nói liên tục 1,5–2 phút). Dùng cấu trúc PPF (Past – Present – Future) + mô tả cảm xúc.", "Part 3 (4–5 phút): Thảo luận mở rộng, trừu tượng liên quan Part 2 (so sánh quá khứ–hiện tại, lợi–hại, giải pháp xã hội)."], "strategies": ["Trả lời trực tiếp câu hỏi ngay câu đầu tiên, sau đó mở rộng lí do và ví dụ thực tế — tuyệt đối không học thuộc bài mẫu.", "Nếu quên từ, hãy Paraphrase (diễn đạt bằng cách khác) thay vì im lặng quá lâu.", "Trong 1 phút chuẩn bị Part 2, chỉ ghi TỪ KHÓA (bullet points), không viết cả câu dài.", "Giữ tốc độ nói vừa phải, phát âm rõ âm cuối và dùng ngữ điệu tự nhiên để thể hiện cảm xúc."]}], "listeningScripts": [{"part": "Part 1 • Everyday Dialogue", "title": "Sports Centre Membership Registration", "script": "Receptionist: Good morning, Greenfield Sports Centre. How can I help you? Caller: Hi, I'd like to sign up for the swimming membership. Receptionist: Sure. The off-peak plan is thirty-five pounds a month, while the all-day pass is fifty pounds. Caller: I work nine to five, so I'll need the all-day pass. Wait—actually, my office starts flexible hours next week, so I can swim at seven in the morning, wait no, off-peak only covers ten to four. Okay, let's go with the all-day pass. Receptionist: Great. And the registration fee is normally fifteen pounds, though this Friday we waive it completely if you book online.", "questions": [["Which membership plan does the caller finally choose?", ["The all-day pass (£50/month)", "The off-peak plan (£35/month)", "A weekend-only pass", "A free trial pass"], 0, "Người gọi ban đầu định chọn off-peak nhưng vì khung 10h–16h không hợp nên chốt all-day pass (£50)."], ["How can the caller avoid paying the £15 registration fee?", ["By booking online this Friday", "By paying in cash today", "By bringing a student ID", "By signing a two-year contract"], 0, "Lễ tân nói: 'this Friday we waive it completely if you book online'."]]}, {"part": "Part 2 • Campus Orientation", "title": "University Library Tour", "script": "Welcome everyone to the Main Library. On the ground floor, right opposite the entrance, you'll find the Self-Checkout Desk. Do not confuse it with the IT Helpdesk, which was moved upstairs to the second floor last month. Quiet study booths are located along the east wing of the first floor, and remember: undergraduate students may borrow up to twelve books for three weeks, whereas postgraduate researchers can take twenty books.", "questions": [["Where is the IT Helpdesk currently located?", ["On the second floor", "Opposite the main entrance", "In the east wing of the first floor", "In the basement"], 0, "Distractor: IT Helpdesk vừa được chuyển lên tầng hai tháng trước ('moved upstairs to the second floor')."], ["How many books can an undergraduate student borrow at one time?", ["12 books", "20 books", "3 books", "10 books"], 0, "Sinh viên đại học (undergraduate) được mượn tối đa 12 cuốn trong 3 tuần."]]}, {"part": "Part 3 • Academic Discussion", "title": "Research Project on Urban Bees", "script": "Tutor: Mia and Liam, how is your urban beekeeping survey going? Mia: We initially planned to interview fifty rooftop gardeners, but only twenty-eight replied, so we added data from city parks. Liam: Actually, the biggest surprise wasn't the honey yield; it was discovering that city bees had higher survival rates than rural bees because urban gardens have fewer agricultural pesticides. Tutor: Fascinating! Just make sure your methodology section explains why your sample size changed.", "questions": [["What surprised Liam most about the urban bees?", ["They survived better than rural bees due to fewer pesticides", "They produced twice as much honey", "They only nested on tall buildings", "They were smaller than rural bees"], 0, "Liam nói điều bất ngờ nhất là tỉ lệ sống của ong đô thị cao hơn do ít thuốc trừ sâu nông nghiệp."], ["What does the tutor advise them to include in the methodology section?", ["An explanation of why the sample size changed", "More interviews with rural farmers", "A map of all city parks", "A comparison of honey prices"], 0, "Giảng viên nhắc giải thích lí do thay đổi cỡ mẫu (từ 50 xuống 28 và bổ sung công viên)."]]}, {"part": "Part 4 • University Lecture", "title": "History of Vertical Farming", "script": "Today we examine vertical farming, the practice of growing crops in vertically stacked layers indoors. Unlike traditional agriculture, hydroponic vertical farms use up to ninety-five percent less water because water is filtered and recycled continuously. However, critics point out one major drawback: artificial LED lighting consumes substantial electricity, making staple crops like wheat or rice economically unviable compared with leafy greens such as lettuce and basil.", "questions": [["Why do hydroponic vertical farms use up to 95% less water?", ["Because water is filtered and continuously recycled", "Because indoor crops do not require water", "Because rainwater is stored on rooftops", "Because soil absorbs moisture faster"], 0, "Bài giảng giải thích: nước được lọc và tái tuần hoàn liên tục."], ["What is cited as the main limitation of vertical farming?", ["High electricity consumption from artificial lighting", "Lack of trained farmers", "Excessive pesticide runoff", "Shortage of urban buildings"], 0, "Hạn chế chính: đèn LED nhân tạo tiêu thụ lượng điện lớn khiến cây lương thực như lúa mì, gạo khó hiệu quả kinh tế."]]}, {"part": "Part 1 • Travel Enquiry", "title": "Eco-Tour Booking to Ha Long", "script": "Agent: Good afternoon, Green Wave Travel. Customer: Hello, I'd like to book the two-day kayaking eco-tour for Saturday the fourteenth of July. Agent: Let me check. Saturday is fully booked, I'm afraid, but we have four seats left on Sunday the fifteenth. Customer: That works too! Does the price of ninety dollars include meals and kayak rental? Agent: Yes, all meals, kayak gear, and life jackets are included; only hotel transfers from the airport cost an extra twenty dollars.", "questions": [["On which date will the customer join the eco-tour?", ["Sunday, 15th July", "Saturday, 14th July", "Friday, 13th July", "Monday, 16th July"], 0, "Thứ Bảy 14/7 đã kín chỗ, khách chốt Chủ Nhật 15/7."], ["Which item is NOT included in the $90 tour price?", ["Airport hotel transfers", "Kayak rental", "All meals", "Life jackets"], 0, "Chỉ dịch vụ đưa đón sân bay mất thêm $20."]]}, {"part": "Part 2 • Museum Audio Guide", "title": "Ancient Pottery Exhibition", "script": "As you enter Gallery Three, notice the blue-and-white ceramic bowls from the fifteenth century. Many visitors assume these pieces were discovered underground, yet they were actually recovered from a sunken merchant shipwreck off the central coast in 1997. Please note that flash photography is strictly prohibited here because intense light fades the mineral pigments over time, though quiet sketching is warmly encouraged.", "questions": [["Where were the fifteenth-century ceramic bowls actually found?", ["In a sunken merchant shipwreck", "Inside a royal tomb underground", "In a mountain cave", "At an ancient palace market"], 0, "Chúng được trục vớt từ một con tàu buôn bị đắm ngoài khơi năm 1997."], ["Why is flash photography prohibited in Gallery Three?", ["Intense light gradually fades the mineral pigments", "It disturbs the museum guides", "The glass cases reflect too much glare", "The artifacts are copyrighted"], 0, "Ánh đèn flash mạnh làm phai sắc tố khoáng trên gốm cổ theo thời gian."]]}, {"part": "Part 3 • Seminar", "title": "Evaluating Language Learning Apps", "script": "Student A: Our group tested three vocabulary apps over six weeks. Gamified streaks kept beginners motivated daily, yet after week three, many learners still couldn't use the words in spoken sentences. Student B: Exactly. Spaced repetition helped recognition, but without active speaking practice, retention stayed passive. We recommend combining short app reviews with weekly peer conversation clubs.", "questions": [["What weakness did the students observe after three weeks of using vocabulary apps?", ["Learners struggled to use the words actively in speech", "The apps stopped working offline", "Beginners lost all interest on day one", "The audio pronunciation was inaccurate"], 0, "Học viên nhớ mặt chữ nhưng chưa vận dụng chủ động được khi nói."], ["What solution do the students recommend?", ["Combining app reviews with weekly peer speaking clubs", "Studying grammar textbooks for five hours daily", "Deleting all gamified features", "Memorising dictionaries alphabetically"], 0, "Kết hợp ôn tập ngắn trên app với câu lạc bộ giao tiếp hằng tuần."]]}, {"part": "Part 4 • Lecture", "title": "Biomimicry in Architecture", "script": "Biomimicry involves solving human engineering challenges by imitating nature. A famous example is the Eastgate Centre in Harare, Zimbabwe. Rather than relying on conventional air conditioning, architect Mick Pearce studied African termite mounds, which maintain a stable internal temperature through networks of ventilation tunnels. As a result, the building uses thirty-five percent less energy than comparable office blocks in the same climate.", "questions": [["What natural structure inspired the cooling system of the Eastgate Centre?", ["African termite mounds", "Honeycomb beehives", "Coral reefs", "Desert cacti"], 0, "Kiến trúc sư Mick Pearce mô phỏng hệ thống ống thông gió tự nhiên của tổ mối châu Phi."], ["How much less energy does the Eastgate Centre consume compared to similar buildings?", ["35% less energy", "95% less energy", "15% less energy", "50% less energy"], 0, "Tòa nhà tiết kiệm 35% năng lượng so với các tòa văn phòng cùng khí hậu."]]}], "readingPassages": [{"title": "The Rise of the 15-Minute City", "text": "Urban planner Carlos Moreno popularised the '15-minute city' concept, proposing that residents should be able to access work, schools, healthcare, groceries, and parks within a 15-minute walk or bicycle ride. Paris adopted the model aggressively, converting riverside highways into pedestrian zones and adding over 1,000 kilometres of cycle lanes. Supporters argue the model slashes carbon emissions and revitalises neighbourhood shops. Critics, however, warn that without affordable housing policies, transforming desirable central districts could inadvertently push lower-income residents to distant suburbs, deepening spatial inequality.", "questions": [["TRUE / FALSE / NOT GIVEN: Paris completely banned all private cars from the entire city under the 15-minute city plan.", ["FALSE — It converted highways and added cycle lanes, not a total ban", "TRUE — Private cars were completely outlawed", "NOT GIVEN — Paris is not mentioned in the text", "TRUE — Only electric bikes are legal"], 0, "Bài đọc chỉ nêu Paris chuyển cao tốc ven sông thành khu đi bộ và thêm làn xe đạp, không cấm hoàn toàn xe cá nhân → FALSE (hoặc mâu thuẫn với từ cực đoan 'completely banned')."], ["According to critics, what is a potential unintended consequence of the 15-minute city?", ["Displacement of lower-income residents to distant suburbs", "Higher petrol prices nationwide", "Closure of all neighbourhood shops", "Increased traffic noise in parks"], 0, "Đoạn cuối: nếu thiếu chính sách nhà ở giá phải chăng, người thu nhập thấp có thể bị đẩy ra vùng ngoại ô xa."], ["The word 'slashes' in the passage is closest in meaning to:", ["dramatically reduces", "gradually increases", "carefully measures", "completely ignores"], 0, "'slashes carbon emissions' = cắt giảm mạnh lượng khí thải carbon."]]}, {"title": "Why Sleep Consolidates Memory", "text": "For decades, sleep was regarded merely as passive physical rest. Modern neuroscience, however, reveals that the sleeping brain is intensely active. During deep slow-wave sleep, the hippocampus—a region responsible for short-term memory—replays newly acquired information and transfers it to the neocortex for long-term storage. Experiments show that students who sleep seven to eight hours after learning complex vocabulary retain roughly forty percent more material than peers who pull all-nighters. Interestingly, brief daytime naps of twenty minutes boost alertness without causing grogginess, whereas naps exceeding an hour risk interrupting deep sleep cycles.", "questions": [["TRUE / FALSE / NOT GIVEN: Pulling an all-nighter helps students remember complex vocabulary better than sleeping eight hours.", ["FALSE — Students who sleep 7–8 hours retain ~40% more", "TRUE — All-nighters double retention", "NOT GIVEN — Vocabulary learning is not tested", "TRUE — Sleep only rests muscles"], 0, "Bài nêu rõ học sinh ngủ 7–8 tiếng nhớ nhiều hơn khoảng 40% so với thức trắng đêm → FALSE."], ["What happens in the brain during deep slow-wave sleep?", ["Information is transferred from the hippocampus to the neocortex", "All brain activity temporarily shuts down", "Only visual dreams are generated", "Short-term memories are permanently erased"], 0, "Hồi hải mã (hippocampus) phát lại thông tin mới và chuyển sang vỏ não mới (neocortex) để lưu dài hạn."], ["TRUE / FALSE / NOT GIVEN: Drinking coffee before a 20-minute nap improves memory consolidation.", ["NOT GIVEN — Coffee is never mentioned in the passage", "TRUE — Coffee boosts slow-wave sleep", "FALSE — Coffee prevents naps", "TRUE — Scientists recommend caffeine"], 0, "Bài đọc hoàn toàn không đề cập tới cà phê (coffee) → NOT GIVEN."]]}, {"title": "Microplastics in the Deep Ocean", "text": "Microplastics—plastic fragments smaller than five millimetres—have been detected from Arctic sea ice to the Mariana Trench, nearly eleven kilometres below sea level. They originate either as primary microbeads manufactured for cosmetics or as secondary fragments broken down from discarded bottles, tyres, and synthetic textiles during laundry. Marine organisms frequently mistake these particles for plankton, allowing toxins to accumulate up the food chain. While cleanup vessels can collect floating debris near coastlines, scientists stress that reducing single-use plastic production and installing washing-machine fibre filters are far more cost-effective solutions.", "questions": [["How are microplastics defined in the passage?", ["Plastic fragments measuring less than 5 mm", "Only plastic bottles floating near beaches", "Synthetic clothes made before 2000", "Toxic chemicals found exclusively in Arctic ice"], 0, "Câu mở đầu: 'plastic fragments smaller than five millimetres'."], ["TRUE / FALSE / NOT GIVEN: Scientists believe ocean cleanup vessels alone are the most cost-effective solution to microplastics.", ["FALSE — Reducing production and washing-machine filters are far more cost-effective", "TRUE — Cleanup ships remove 99% of microplastics", "NOT GIVEN — Cleanup vessels are not mentioned", "TRUE — Filters are too expensive"], 0, "Câu cuối khẳng định giảm sản xuất nhựa dùng một lần và lắp bộ lọc sợi máy giặt hiệu quả chi phí hơn nhiều → FALSE."], ["Which of the following is mentioned as a source of secondary microplastics?", ["Synthetic textiles shed during laundry", "Natural cotton fibres", "Glass bottles", "Volcanic ash"], 0, "Bài nêu: 'discarded bottles, tyres, and synthetic textiles during laundry'."]]}, {"title": "Bilingualism and Cognitive Reserve", "text": "Regularly switching between two languages acts as a continuous mental workout. Neuroimaging studies indicate that bilingual individuals constantly engage the prefrontal cortex—the brain's executive control centre—to select the target language while suppressing the other. Although bilingual children sometimes display a slightly smaller vocabulary in each single language at age four compared to monolinguals, their combined conceptual vocabulary is equal or larger, and any single-language gap disappears by primary school. Later in life, lifelong bilingualism has been associated with delaying the clinical onset of dementia symptoms by four to five years on average.", "questions": [["TRUE / FALSE / NOT GIVEN: Bilingual children permanently lag behind monolingual peers in vocabulary throughout adulthood.", ["FALSE — Any single-language gap disappears by primary school", "TRUE — The gap widens in high school", "NOT GIVEN — Primary school is not mentioned", "TRUE — Bilinguals know half as many words"], 0, "Bài nêu rõ khoảng cách từ vựng đơn ngữ biến mất ở bậc tiểu học → FALSE."], ["What cognitive benefit is linked to lifelong bilingualism in older age?", ["Delaying the onset of dementia symptoms by 4–5 years on average", "Eliminating the need for reading glasses", "Doubling mathematical speed", "Preventing all physical illnesses"], 0, "Câu cuối: song ngữ trọn đời liên hệ với việc trì hoãn khởi phát triệu chứng sa sút trí tuệ trung bình 4–5 năm."], ["The word 'suppressing' in the passage is closest in meaning to:", ["holding back / inhibiting", "amplifying", "forgetting permanently", "translating literally"], 0, "'suppressing the other [language]' = kìm hãm/tạm ức chế ngôn ngữ còn lại khi nói ngôn ngữ đích."]]}, {"title": "The Economics of Fast Fashion", "text": "Over the past two decades, fast-fashion retailers have compressed the traditional design-to-store cycle from six months to under three weeks. By releasing micro-collections weekly at rock-bottom prices, brands encourage impulse buying, causing global clothing production to double since 2000 while the average number of times a garment is worn has fallen by over a third. Environmentally, the textile industry accounts for roughly ten percent of global carbon emissions and consumes vast volumes of freshwater for cotton dyeing. In response, circular-fashion initiatives—including garment rental, repair cafés, and fibre-to-fibre recycling—are gaining traction among younger consumers.", "questions": [["How has fast fashion changed the design-to-store production cycle?", ["Shortened it from six months to under three weeks", "Extended it from three weeks to two years", "Kept it unchanged at six months", "Replaced all factories with home sewing"], 0, "Câu 1: rút ngắn chu kì từ 6 tháng xuống dưới 3 tuần."], ["TRUE / FALSE / NOT GIVEN: People today wear each item of clothing more times on average than they did in 2000.", ["FALSE — Average wears per garment have fallen by over a third", "TRUE — Garments are worn twice as long", "NOT GIVEN — Consumer habits are not discussed", "TRUE — Cotton lasts longer now"], 0, "Số lần mặc trung bình mỗi món đồ đã giảm hơn 1/3 → FALSE."], ["Which initiative is mentioned as part of 'circular fashion'?", ["Garment rental and fibre-to-fibre recycling", "Releasing cheaper weekly micro-collections", "Increasing synthetic polyester dyeing", "Banning all online clothing shops"], 0, "Câu cuối: thuê quần áo (garment rental), tiệm sửa đồ (repair cafés) và tái chế sợi."]]}, {"title": "Vertical Forests in Modern Cities", "text": "Milan's Bosco Verticale—two residential towers clad in more than 800 trees and 15,000 shrubs—demonstrated that high-density housing can coexist with urban greenery. The dense foliage absorbs fine particulate dust, reduces ambient summer temperatures by up to three degrees Celsius, and dampens street noise for residents. Nevertheless, architectural engineers caution that vertical forests are not a universal remedy: reinforcing concrete slabs to support wet soil and wind-exposed trees raises construction costs significantly, and specialised arborists must abseil down façades twice a year for pruning.", "questions": [["What environmental benefit of Bosco Verticale is mentioned in the text?", ["Lowering summer temperatures and absorbing fine dust", "Generating 100% of Milan's electricity", "Eliminating all rainfall runoff", "Growing commercial wheat crops"], 0, "Tán cây hấp thụ bụi mịn, giảm nhiệt mùa hè tới 3°C và giảm tiếng ồn đường phố."], ["Why do engineers warn that vertical forests are not easy to replicate everywhere?", ["Higher structural construction costs and specialised maintenance", "Residents dislike having balconies", "Trees cannot survive above the second floor", "Milan banned similar towers"], 0, "Gia cố bê tông chịu tải đất ướt & gió làm tăng chi phí xây dựng, đồng thời cần thợ chăm cây chuyên nghiệp đu dây tỉa cành."], ["TRUE / FALSE / NOT GIVEN: Bosco Verticale won the International Highrise Award in 2014.", ["NOT GIVEN — No awards are mentioned in the passage", "TRUE — It won in 2014", "FALSE — It lost the award", "TRUE — It won three awards"], 0, "Bài đọc không hề nhắc tới giải thưởng nào → NOT GIVEN."]]}], "strategyGrammarQ": [{"cat": "Grammar • Inversion", "q": "Choose the grammatically accurate Band 8.0 sentence using inversion:", "options": ["Not only does urban greenery cool cities, but it also improves mental health.", "Not only urban greenery cools cities, but it also improves mental health.", "Not only does urban greenery cools cities, but it also improves mental health.", "Not only is urban greenery cool cities, it improves mental health."], "correct": 0, "explain": "Đảo ngữ với 'Not only' đầu câu: Not only + trợ động từ (does) + S + V nguyên thể."}, {"cat": "Grammar • Conditionals", "q": "Select the correct inverted Third Conditional sentence:", "options": ["Had authorities invested earlier, the flood damage would have been minimal.", "If had authorities invested earlier, the flood damage would be minimal.", "Were authorities invested earlier, the flood damage would have been minimal.", "Had authorities invest earlier, the flood damage would have been minimal."], "correct": 0, "explain": "Đảo ngữ điều kiện loại 3: Had + S + V3/ed, S + would have + V3/ed."}, {"cat": "Grammar • Relative Clauses", "q": "Choose the correct sentence using a sentential relative clause:", "options": ["Many graduates struggle to find work, which has prompted curriculum reforms.", "Many graduates struggle to find work, that has prompted curriculum reforms.", "Many graduates struggle to find work, what has prompted curriculum reforms.", "Many graduates struggle to find work, who has prompted curriculum reforms."], "correct": 0, "explain": "Dùng ', which' (KHÔNG dùng 'that' hay 'what') để thay thế cả mệnh đề đứng trước."}, {"cat": "Grammar • Subject-Verb", "q": "Choose the correct verb form: 'The number of electric cars sold worldwide ___ surged since 2020.'", "options": ["has", "have", "are", "were"], "correct": 0, "explain": "'The number of + N số nhiều' luôn đi với động từ SỐ ÍT ('has')."}, {"cat": "Grammar • Concessive", "q": "Complete the sentence: '___ the high initial cost, solar panels save money in the long run.'", "options": ["Despite", "Although", "Even though", "Whereas"], "correct": 0, "explain": "'the high initial cost' là cụm danh từ → dùng giới từ 'Despite' (hoặc 'In spite of')."}, {"cat": "Grammar • Nominalisation", "q": "Which sentence best demonstrates academic nominalisation (Writing Band 8.0)?", "options": ["The rapid expansion of e-commerce has transformed retail logistics.", "Because people buy things online very fast, shops deliver things differently.", "Online buying is getting super big so trucks work more.", "People shop online a lot and it changed shops."], "correct": 0, "explain": "Danh từ hóa ('The rapid expansion of e-commerce') giúp văn phong học thuật, súc tích và đạt Band cao."}, {"cat": "Grammar • Hedging", "q": "Which sentence uses appropriate academic hedging for IELTS Writing Task 2?", "options": ["Excessive smartphone use may contribute to reduced attention spans among adolescents.", "Smartphones always destroy every teenager's brain completely.", "Nobody can ever concentrate if they own a phone.", "Phones are 100% the only cause of poor grades."], "correct": 0, "explain": "Hedging ('may contribute to') tránh khẳng định tuyệt đối thiếu cơ sở khoa học."}, {"cat": "Grammar • Participle", "q": "Choose the correct participle clause: '___ from recycled plastic, these bricks are both light and durable.'", "options": ["Made", "Making", "To making", "Having make"], "correct": 0, "explain": "Những viên gạch ĐƯỢC làm từ nhựa tái chế (nghĩa bị động) → dùng quá khứ phân từ 'Made'."}, {"cat": "Grammar • Task 1 Data", "q": "Choose the most accurate sentence describing a sharp rise from 20% to 60%:", "options": ["The figure tripled from 20% to 60% over the ten-year period.", "The figure doubled from 20% to 60% over the ten-year period.", "The figure plummeted from 20% to 60% over the ten-year period.", "The figure remained stagnant from 20% to 60%."], "correct": 0, "explain": "20% × 3 = 60% → 'tripled' (tăng gấp ba lần)."}, {"cat": "Grammar • Prepositions", "q": "Fill in the blank (Task 1): 'Oil consumption peaked ___ 4.5 million barrels in 2018.'", "options": ["at", "to", "by", "of"], "correct": 0, "explain": "Cấu trúc chuẩn Task 1: peak AT + số liệu (đạt đỉnh tại mức...)."}, {"cat": "Writing • Task 1 Strategy", "q": "In IELTS Academic Writing Task 1, what happens if you omit the Overview paragraph?", "options": ["Task Achievement is normally capped at Band 5.0 or below.", "It does not affect your score at all.", "You automatically get Band 7.0 if your numbers are accurate.", "Only your Spelling score is lowered."], "correct": 0, "explain": "Theo tiêu chí chấm IELTS, Overview là phần bắt buộc; thiếu Overview điểm TA không thể vượt quá 5.0."}, {"cat": "Writing • Task 1 Overview", "q": "What should you NEVER include in a strong Writing Task 1 Overview?", "options": ["Detailed individual figures and exact percentages for every year", "The main overall upward or downward trends", "The highest and lowest categories overall", "Noticeable overall comparisons between groups"], "correct": 0, "explain": "Overview chỉ nêu 2–3 xu hướng/điểm nổi bật nhất, KHÔNG đưa số liệu chi tiết (để dành cho Body 1 & 2)."}, {"cat": "Writing • Task 2 Strategy", "q": "What is the recommended time split and minimum word count for IELTS Writing?", "options": ["Task 1: ~20 min (≥150 words) • Task 2: ~40 min (≥250 words)", "Task 1: ~40 min (≥250 words) • Task 2: ~20 min (≥150 words)", "Task 1: 30 min (≥100 words) • Task 2: 30 min (≥150 words)", "Task 1: 10 min (≥50 words) • Task 2: 50 min (≥400 words)"], "correct": 0, "explain": "Task 2 chiếm 2/3 tổng điểm Writing nên dành 40 phút (≥250 từ), Task 1 dành 20 phút (≥150 từ)."}, {"cat": "Writing • Task 2 Coherence", "q": "What does the PEEL structure for a Task 2 body paragraph stand for?", "options": ["Point – Explanation – Example – Link", "Plan – Edit – Essay – Length", "Problem – Effect – Ending – List", "Paraphrase – Evidence – Emotion – Logic"], "correct": 0, "explain": "PEEL giúp đoạn thân bài có câu chủ đề rõ, giải thích logic, ví dụ cụ thể và liên kết chặt với đề bài."}, {"cat": "Speaking • Part 1", "q": "How should you answer an IELTS Speaking Part 1 question like 'Do you enjoy cooking?'", "options": ["Give a direct answer plus 1–2 reasons or a short personal example (2–4 sentences).", "Answer simply 'Yes' or 'No' and wait silently.", "Give a 4-minute academic lecture with statistics.", "Recite a memorised essay about global agriculture."], "correct": 0, "explain": "Công thức A.R.E.A: trả lời trực tiếp + lí do + ví dụ ngắn tự nhiên trong 2–4 câu."}, {"cat": "Speaking • Part 2", "q": "In IELTS Speaking Part 2 (Cue Card), how long do you have to prepare and speak?", "options": ["1 minute to prepare notes, then 1 to 2 minutes to speak continuously", "5 minutes to write an essay, then 5 minutes to read it aloud", "No preparation time, 30 seconds to speak", "3 minutes to discuss with another candidate"], "correct": 0, "explain": "Part 2 có 1 phút ghi chú từ khóa và 1–2 phút trình bày độc thoại liên tục."}, {"cat": "Speaking • Part 3", "q": "How do IELTS Speaking Part 3 questions differ from Part 1?", "options": ["Part 3 asks abstract, analytical questions about society and trends rather than personal habits.", "Part 3 only asks for your name and hometown.", "Part 3 requires you to read a passage aloud.", "Part 3 is a written grammar test."], "correct": 0, "explain": "Part 3 mang tính thảo luận trừu tượng, xã hội, so sánh và dự đoán xu hướng."}, {"cat": "Pronunciation • -ed Ending", "q": "Which word has the '-ed' ending pronounced as /ɪd/?", "options": ["decided", "worked", "played", "watched"], "correct": 0, "explain": "Đuôi -ed phát âm là /ɪd/ sau âm tận cùng /t/ hoặc /d/ (decide → decided /dɪˈsaɪ.dɪd/)."}, {"cat": "Pronunciation • Word Stress", "q": "Which word has its primary stress on the SECOND syllable?", "options": ["economic? No — 'develop' /dɪˈvel.əp/", "photograph /ˈfəʊ.tə.ɡrɑːf/", "industry /ˈɪn.də.stri/", "benefit /ˈben.ɪ.fɪt/"], "correct": 0, "explain": "develop /dɪˈvel.əp/ nhấn âm 2; photograph, industry, benefit nhấn âm 1."}, {"cat": "Pronunciation • Minimal Pair", "q": "Which pair of words differs ONLY in vowel length (/ɪ/ vs /iː/)?", "options": ["live – leave", "cat – cut", "pen – pan", "think – sink"], "correct": 0, "explain": "live /lɪv/ (nguyên âm ngắn) vs leave /liːv/ (nguyên âm dài)."}, {"cat": "Listening • Strategy", "q": "In IELTS Listening, when the instruction says 'NO MORE THAN TWO WORDS AND/OR A NUMBER', which answer is VALID?", "options": ["25 green buses", "twenty five green buses", "two green city buses", "the green buses"], "correct": 0, "explain": "'25 green buses' gồm 1 số (25) và 2 từ (green buses) → hoàn toàn hợp lệ!"}, {"cat": "Reading • Strategy", "q": "In IELTS Reading, what is the exact difference between FALSE and NOT GIVEN?", "options": ["FALSE directly contradicts the passage; NOT GIVEN means the information is not stated.", "FALSE and NOT GIVEN mean the same thing.", "NOT GIVEN means the statement is partially true.", "FALSE means the author is unsure."], "correct": 0, "explain": "FALSE = mâu thuẫn rõ ràng với thông tin trong bài; NOT GIVEN = không có thông tin để kết luận đúng hay sai."}], "writingPrompts": [{"type": "Task 2 • Opinion", "prompt": "Some people believe that artificial intelligence will eventually replace human teachers in schools. To what extent do you agree or disagree? (≥250 words)", "guide": "Gợi ý dàn ý Band 8.0: Intro (Paraphrase + Thesis: AI hỗ trợ đắc lực nhưng không thể thay thế hoàn toàn giáo viên) • Body 1 (Ưu điểm AI: cá nhân hóa lộ trình, chấm bài nhanh, học 24/7) • Body 2 (Vai trò không thể thay thế của thầy cô: trí tuệ cảm xúc, giáo dục đạo đức, truyền cảm hứng) • Conclusion (Kết hợp giáo viên + AI là mô hình tối ưu)."}, {"type": "Task 2 • Discussion", "prompt": "Some people think governments should invest more in public transport, while others believe building wider roads is a better way to solve traffic congestion. Discuss both views and give your own opinion. (≥250 words)", "guide": "Gợi ý dàn ý Band 8.0: Body 1 (Mở rộng đường giúp giảm ùn tắc ngắn hạn nhưng gây hiệu ứng 'induced demand' — xe cá nhân tăng thêm) • Body 2 (Đầu tư metro, xe buýt điện giải quyết bền vững, giảm khí thải & carbon footprint) • Opinion: Ưu tiên giao thông công cộng kết hợp quy hoạch đô thị."}, {"type": "Task 2 • Advantages & Disadvantages", "prompt": "In many countries, young people are choosing to study or work abroad. Do the advantages of this trend outweigh the disadvantages? (≥250 words)", "guide": "Gợi ý dàn ý Band 8.0: Disadvantages (Chi phí cao, sốc văn hóa, nguy cơ chảy máu chất xám) • Advantages (Tiếp cận giáo dục tiên tiến, ngoại ngữ & tư duy toàn cầu, mang tri thức về đóng góp quê hương) • Verdict: Lợi ích vượt trội nếu có chính sách thu hút nhân tài hồi hương."}, {"type": "Task 2 • Problem & Solution", "prompt": "Childhood obesity is becoming an increasingly serious public health issue worldwide. What are the main causes of this problem, and what measures can be taken to tackle it? (≥250 words)", "guide": "Gợi ý dàn ý Band 8.0: Causes (Lối sống ít vận động – sedentary lifestyle, nghiện màn hình, thức ăn nhanh nhiều đường) • Solutions (Thuế đồ uống có đường, tăng tiết thể dục & bữa ăn học đường dinh dưỡng, cha mẹ làm gương vận động)."}, {"type": "Task 1 • Line Graph", "prompt": "The line graph below illustrates the percentage of electricity generated from four sources (coal, natural gas, wind, and solar) in a European nation between 2005 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. (≥150 words)", "guide": "Gợi ý dàn ý Band 8.0: Intro (Paraphrase đề bài) • Overview (Than đá giảm mạnh nhất, trong khi điện gió & mặt trời tăng vọt, vượt qua nhiên liệu hóa thạch vào cuối giai đoạn) • Body 1 (Nhóm hóa thạch: Coal & Gas) • Body 2 (Nhóm tái tạo: Wind & Solar, dùng động từ skyrocketed, overtook, respectively)."}, {"type": "Task 1 • Process", "prompt": "The diagram shows how plastic bottles are collected, sorted, shredded, washed, and recycled into new clothing fibres. Summarise the information by reporting the main stages. (≥150 words)", "guide": "Gợi ý dàn ý Band 8.0: Dùng thì Hiện tại đơn + Câu bị động (are collected, sorted, melted) + Từ nối tuần tự (Initially, Subsequently, Following this, Ultimately). Overview: Quy trình khép kín gồm 8 bước biến rác nhựa thành sợi vải mới."}], "speakingCards": [{"topic": "Describe a skill you learned that has been very useful in your life.", "bullets": ["What the skill is", "When and how you learned it", "Why it is useful to you", "And explain how you feel about having this skill"], "extra": "Part 1: Do you enjoy learning new skills? • Part 3: Should schools teach more practical life skills alongside academic subjects? • Từ vựng Band 8.0: indispensable, steep learning curve, perseverance, pay dividends."}, {"topic": "Describe a quiet place where you enjoy spending time to study or relax.", "bullets": ["Where this place is", "How often you go there", "What you usually do there", "And explain why you find it peaceful"], "extra": "Part 1: Is your neighbourhood noisy or quiet? • Part 3: Why is noise pollution becoming a bigger problem in modern cities? • Từ vựng Band 8.0: tranquil sanctuary, unwind, escape the hustle and bustle, boost concentration."}, {"topic": "Describe an impressive book or article you read recently.", "bullets": ["What it was about", "Why you chose to read it", "What you learned from it", "And explain whether you would recommend it to others"], "extra": "Part 1: Do you prefer reading paper books or e-books? • Part 3: How has digital media changed people's reading habits? • Từ vựng Band 8.0: thought-provoking, broaden one's horizons, page-turner, insightful."}, {"topic": "Describe a piece of technology that makes your daily life much easier.", "bullets": ["What the device or app is", "When you started using it", "How it helps you every day", "And explain how your life would be without it"], "extra": "Part 1: How much time do you spend online daily? • Part 3: Do you think people rely too heavily on smartphones today? • Từ vựng Band 8.0: cutting-edge, streamline daily tasks, indispensable, digital detox."}, {"topic": "Describe an environmental problem in your hometown and how it could be improved.", "bullets": ["What the problem is", "What causes it", "How it affects local people", "And explain what solutions you suggest"], "extra": "Part 1: Do you recycle at home? • Part 3: Who bears greater responsibility for protecting the environment—governments or individuals? • Từ vựng Band 8.0: air quality, fine particulate matter, public transit, collective effort."}, {"topic": "Describe a teacher or mentor who inspired you greatly.", "bullets": ["Who this person is", "What subject they taught you", "What made their teaching special", "And explain how they influenced your goals"], "extra": "Part 1: What was your favourite subject at school? • Part 3: What qualities make a truly effective teacher in the 21st century? • Từ vựng Band 8.0: dedicated mentor, foster curiosity, ignite a passion for, role model."}]};
 
 let ieltsTimerHandle = null;
+function finalizeIeltsMockSubmit() {
+  const sess = appState.ieltsSession;
+  if (!sess || sess.submitted) return;
+  sess.submitted = true;
+  stopIeltsTimer();
+  let c = 0;
+  const totalQ = (sess.questions || []).length;
+  (sess.questions || []).forEach((q, i) => { if (sess.answers[i] === q.ans) c++; });
+  const pct = totalQ > 0 ? Math.round((c / totalQ) * 100) : 0;
+  const band = calcIeltsBand(c, totalQ);
+  const earnedXp = calcIeltsScoreXP(pct);
+  sess.correctTotal = c;
+  sess.pct = pct;
+  sess.band = band;
+  sess.earnedXp = earnedXp;
+
+  if (!sess.xpAwarded) {
+    sess.xpAwarded = true;
+    try {
+      const u = store.profiles[appState.profile];
+      if (u) {
+        u.ieltsDone = (u.ieltsDone || 0) + 1;
+        const bNum = Number(band || 0);
+        if (bNum > (u.ieltsBestBand || 0)) u.ieltsBestBand = bNum;
+      }
+    } catch (e) {}
+    if (earnedXp > 0) {
+      addXP(earnedXp);
+      if (typeof playTone === "function") playTone("win");
+      if (typeof fireConfetti === "function") fireConfetti();
+      showToast(`🎉 Đề IELTS #${sess.examNo}: Đúng ${c}/${totalQ} (${pct}%) • +${earnedXp} XP!`);
+    } else {
+      saveData();
+      showToast(`📝 Đề IELTS #${sess.examNo}: Đúng ${c}/${totalQ} (${pct}%) • Đạt từ 60% trở lên để nhận XP nhé!`);
+    }
+    if (typeof trackDailyQuest === "function" && totalQ > 0) {
+      trackDailyQuest("eng", totalQ);
+    }
+  }
+  renderIelts();
+}
+
 function stopIeltsTimer() {
   if (ieltsTimerHandle) { clearInterval(ieltsTimerHandle); ieltsTimerHandle = null; }
 }
@@ -21173,10 +21282,23 @@ function renderIelts() {
       stopIeltsTimer();
       bodyHtml = `
         <div class="max-w-3xl mx-auto bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
             <div>
               <h3 class="text-lg sm:text-xl font-black text-slate-900">📝 Kho 500 Đề Thi Thử IELTS (Không trùng lặp)</h3>
-              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Mỗi mã đề từ #1 đến #500 sinh riêng kịch bản Nghe (Audio UK/US), Đoạn đọc học thuật, Từ vựng – Ngữ pháp, Đề Writing (có đếm từ) & Cue Card Speaking.</p>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Mỗi mã đề từ #1 đến #500 sinh riêng kịch bản Nghe (Audio UK/US), Đoạn đọc học thuật, Từ vựng – Ngữ pháp, Đề Writing (có đếm từ) &amp; Cue Card Speaking.</p>
+            </div>
+          </div>
+          <div class="mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-950">🏆 Luật thưởng XP Kho 500 Đề IELTS <span class="font-semibold text-emerald-700">(Đúng từ 60% trở lên là có thưởng!)</span></div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold">Dưới 60% = 0 XP</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] sm:text-xs font-extrabold">
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +30 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +50 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +80 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +130 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white">100%: +200 XP</span>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
@@ -21224,12 +21346,17 @@ function renderIelts() {
           if (sess.answers[idx] === q.ans) { correctTotal++; secStats[q.sec].c++; }
         });
         const band = calcIeltsBand(correctTotal, sess.questions.length);
+        const resPct = sess.questions.length > 0 ? Math.round((correctTotal / sess.questions.length) * 100) : 0;
+        const resXp = typeof sess.earnedXp === "number" ? sess.earnedXp : calcIeltsScoreXP(resPct);
         resultBanner = `
           <div class="p-5 rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white mb-5 shadow-md">
             <div class="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div class="text-xs font-extrabold uppercase tracking-wide text-emerald-100">Kết quả Đề thi thử IELTS #${sess.examNo}</div>
-                <div class="text-2xl sm:text-3xl font-black mt-1">Điểm: ${correctTotal}/${sess.questions.length} câu • Ước tính Band ${band}</div>
+                <div class="text-2xl sm:text-3xl font-black mt-1">Điểm: ${correctTotal}/${sess.questions.length} câu (${resPct}%) • Band ${band}</div>
+                <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl ${resXp > 0 ? "bg-amber-400 text-slate-900" : "bg-white/20 text-white"} text-xs sm:text-sm font-black">
+                  ${resXp > 0 ? `🎉 Thưởng +${resXp} XP (Mốc ${resPct}%)` : "💪 Đạt từ 60% trở lên để nhận thưởng XP (+30 đến +200 XP) nhé!"}
+                </div>
               </div>
               <div class="flex gap-2">
                 <button id="ielts-next-rand" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xs sm:text-sm hover:bg-amber-300">🎰 Làm đề ngẫu nhiên khác</button>
@@ -21394,9 +21521,7 @@ function renderIelts() {
         td.textContent = `⏱ ${m}:${s}`;
       }
       if (appState.ieltsSession.remainingSec === 0) {
-        appState.ieltsSession.submitted = true;
-        stopIeltsTimer();
-        renderIelts();
+        finalizeIeltsMockSubmit();
       }
     }, 1000);
     renderIelts();
@@ -21427,13 +21552,7 @@ function renderIelts() {
     }
   });
   bind("ielts-submit-btn", "click", () => {
-    if (!appState.ieltsSession) return;
-    appState.ieltsSession.submitted = true;
-    stopIeltsTimer();
-    let c = 0;
-    appState.ieltsSession.questions.forEach((q, i) => { if (appState.ieltsSession.answers[i] === q.ans) c++; });
-    if (typeof addXp === "function") addXp(c * 5);
-    renderIelts();
+    finalizeIeltsMockSubmit();
   });
   bind("ielts-exit-exam", "click", () => { stopIeltsTimer(); appState.ieltsSession = null; renderIelts(); });
   bind("ielts-back-setup", "click", () => { stopIeltsTimer(); appState.ieltsSession = null; renderIelts(); });
@@ -21987,8 +22106,8 @@ function ensureFamilySchema() {
   // Ensure existing accounts have familyId & profileId where applicable
   (store.accounts || []).forEach(a => {
     if (!a.familyId) a.familyId = "fam_root";
-    if (a.role === "student2014" && !a.profileId) a.profileId = "2014";
-    if (a.role === "student2016" && !a.profileId) a.profileId = "2016";
+    if ((a.role === "student2014" || a.username === "con2014") && !a.profileId) a.profileId = "2014";
+    if ((a.role === "student2016" || a.username === "con2016") && !a.profileId) a.profileId = "2016";
   });
 }
 ensureFamilySchema();
@@ -22173,7 +22292,7 @@ function buildFamilyReportCode(familyId) {
       const p = store.profiles[pid];
       famProfiles[pid] = {
         name: p.name, grade: p.grade, familyId: p.familyId,
-        xp: p.xp || 0, streak: p.streak || 1, lastStudyDate: p.lastStudyDate || "",
+        xp: p.xp || 0, xpUpdatedAt: p.xpUpdatedAt || 0, streak: p.streak || 1, lastStudyDate: p.lastStudyDate || "",
         masteredKnowledge: p.masteredKnowledge || {},
         timoDone: p.timoDone || 0, ieltsDone: p.ieltsDone || 0, ieltsBestBand: p.ieltsBestBand || 0
       };
@@ -22214,7 +22333,7 @@ async function cloudPushFamily(familyId, silent = true) {
       const p = store.profiles[pid];
       famProfiles[pid] = {
         name: p.name, grade: p.grade, familyId: p.familyId,
-        xp: p.xp || 0, streak: p.streak || 1, lastStudyDate: p.lastStudyDate || "",
+        xp: p.xp || 0, xpUpdatedAt: p.xpUpdatedAt || 0, streak: p.streak || 1, lastStudyDate: p.lastStudyDate || "",
         masteredKnowledge: p.masteredKnowledge || {},
         timoDone: p.timoDone || 0, ieltsDone: p.ieltsDone || 0, ieltsBestBand: p.ieltsBestBand || 0
       };
@@ -22267,7 +22386,14 @@ async function cloudPullAllFamilies(silent = false) {
             } else {
               // Merge progress fields without wiping local outlines/custom cards
               store.profiles[pid].name = inc.name || store.profiles[pid].name;
-              store.profiles[pid].xp = Math.max(store.profiles[pid].xp || 0, inc.xp || 0);
+              const localXpTs = Number(store.profiles[pid].xpUpdatedAt || 0);
+              const incXpTs = Number(inc.xpUpdatedAt || 0);
+              if (incXpTs > localXpTs) {
+                store.profiles[pid].xp = Number(inc.xp || 0);
+                store.profiles[pid].xpUpdatedAt = incXpTs;
+              } else if (localXpTs === 0 && incXpTs === 0) {
+                store.profiles[pid].xp = Math.max(store.profiles[pid].xp || 0, inc.xp || 0);
+              }
               store.profiles[pid].streak = Math.max(store.profiles[pid].streak || 1, inc.streak || 1);
               store.profiles[pid].timoDone = Math.max(store.profiles[pid].timoDone || 0, inc.timoDone || 0);
               store.profiles[pid].ieltsDone = Math.max(store.profiles[pid].ieltsDone || 0, inc.ieltsDone || 0);
@@ -24283,6 +24409,18 @@ renderParent = function() {
             ${canDeleteKid ? `<button type="button" data-del-kid="${pid}" title="Xóa hồ sơ bé" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Xóa</button>` : ""}
           </div>
         </div>
+        ${(isAdmin || (isParent && (u.familyId || "fam_root") === (activeAcc.familyId || "fam_root"))) ? `
+          <div class="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
+            <span class="text-[11px] font-extrabold text-indigo-900">⚡ Phụ huynh chỉnh XP:</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-xp-pid="${pid}" data-xp-delta="-100" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-extrabold">-100</button>
+              <button type="button" data-xp-pid="${pid}" data-xp-delta="-50" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold">-50</button>
+              <button type="button" data-xp-pid="${pid}" data-xp-delta="50" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">+50</button>
+              <button type="button" data-xp-pid="${pid}" data-xp-delta="100" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-extrabold">+100</button>
+              <button type="button" data-edit-xp="${pid}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">✏️ Nhập số</button>
+            </div>
+          </div>
+        ` : ""}
         <div class="grid grid-cols-4 gap-2 text-center">
           <div class="bg-slate-50 rounded-2xl p-2 border border-slate-100"><div class="text-base font-extrabold text-emerald-600">${doneK}/${totalK}</div><div class="text-[10px] font-semibold text-slate-500">Bài SGK (${pctAll}%)</div></div>
           <div class="bg-slate-50 rounded-2xl p-2 border border-slate-100"><div class="text-base font-extrabold text-amber-600">${u.timoDone || 0}</div><div class="text-[10px] font-semibold text-slate-500">Đề TIMO</div></div>
@@ -24608,6 +24746,7 @@ renderParent = function() {
                 <td class="py-2.5 pr-3 text-slate-600 text-xs">${roleLabel(a.role)}</td>
                 <td class="py-2.5 pr-3 font-mono text-slate-500">${canManageOwnFamily ? escapeHtml(a.password) : '••••'}</td>
                 ${canManageOwnFamily ? `<td class="py-2.5 text-right whitespace-nowrap space-x-1">
+                  ${a.profileId && store.profiles && store.profiles[a.profileId] ? `<button type="button" data-edit-xp="${a.profileId}" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">⚡ +/- XP</button>` : ""}
                   ${a.role !== "admin" ? `<button type="button" data-member-link="${a.id}" class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">🔗 Link máy khác</button>` : ""}
                   ${canDel ? `<button type="button" data-del-acc="${a.id}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Xóa</button>` : '<span class="text-xs text-slate-400">Chính</span>'}
                 </td>` : ''}
@@ -24675,38 +24814,7 @@ renderParent = function() {
       renderParent();
     });
 
-    // 2b. Edit child XP directly (set exact value or +/- delta)
-    container.querySelectorAll("[data-edit-xp]").forEach(btn => btn.addEventListener("click", () => {
-      const pid = btn.dataset.editXp;
-      const p = store.profiles && store.profiles[pid];
-      if (!p) return;
-      const curXp = Number(p.xp || 0);
-      const raw = prompt(
-        `⚡ Chỉnh sửa XP cho "${p.name}" (Hiện tại: ${curXp} XP)\n\n` +
-        `• Nhập số mới (VD: 500 hoặc 0) để đặt lại trực tiếp\n` +
-        `• Hoặc nhập +100 / -500 để cộng/trừ thêm:`,
-        String(curXp)
-      );
-      if (raw === null) return;
-      const clean = raw.trim().replace(/[.,\s]/g, "");
-      if (!/^[+-]?\d+$/.test(clean)) {
-        showToast("⚠️ Vui lòng chỉ nhập số nguyên (VD: 500, +100 hoặc -200)!");
-        return;
-      }
-      let nextXp = curXp;
-      if (clean.startsWith("+") || clean.startsWith("-")) {
-        nextXp = curXp + Number(clean);
-      } else {
-        nextXp = Number(clean);
-      }
-      nextXp = Math.max(0, nextXp);
-      p.xp = nextXp;
-      saveData();
-      updateHeaderStats();
-      playTone("correct");
-      showToast(`✅ Đã cập nhật XP của ${p.name}: ${curXp} → ${nextXp} XP!`);
-      renderParent();
-    }));
+    // 2b. XP edit buttons ([data-edit-xp] & [data-xp-delta]) are handled globally via document delegation in initParentXpModalEvents()
 
     // 3. Delete child profile (and linked student account)
     container.querySelectorAll("[data-del-kid]").forEach(btn => btn.addEventListener("click", () => {
@@ -26618,6 +26726,220 @@ function syncAuthModalState() {
     if (mainEl) mainEl.classList.remove("pointer-events-none", "select-none", "opacity-15");
     if (nameEl && acc) nameEl.textContent = `${acc.displayName} (${acc.username})`;
   }
+  renderAuthParentXpPanel();
+}
+
+let _pxpActivePid = null;
+
+function canParentEditProfileXp(activeAcc, p) {
+  if (!activeAcc || !p) return false;
+  if (activeAcc.role === "admin") return true;
+  if (activeAcc.role === "parent") {
+    return (p.familyId || "fam_root") === (activeAcc.familyId || "fam_root");
+  }
+  return false;
+}
+
+function applyParentXpValue(pid, mode, amount) {
+  const activeAcc = typeof getActiveAccount === "function" ? getActiveAccount() : null;
+  const p = store.profiles && store.profiles[pid];
+  if (!p) {
+    if (typeof showToast === "function") showToast("⚠️ Không tìm thấy hồ sơ bé này!");
+    return false;
+  }
+  if (!canParentEditProfileXp(activeAcc, p)) {
+    if (typeof showToast === "function") showToast("🔒 Chỉ tài khoản Phụ huynh của gia đình bé mới được tăng giảm XP!");
+    return false;
+  }
+  const curXp = Number(p.xp || 0);
+  const val = Number(amount);
+  if (Number.isNaN(val)) {
+    if (typeof showToast === "function") showToast("⚠️ Vui lòng nhập số XP hợp lệ!");
+    return false;
+  }
+  let nextXp = curXp;
+  if (mode === "delta") nextXp = Math.max(0, curXp + val);
+  else if (mode === "set") nextXp = Math.max(0, Math.round(val));
+  p.xp = nextXp;
+  p.xpUpdatedAt = Date.now();
+  saveData();
+  updateHeaderStats();
+  if (typeof playTone === "function") playTone("correct");
+  if (typeof showToast === "function") showToast(`✅ Đã cập nhật XP của ${p.name}: ${curXp.toLocaleString("vi-VN")} → ${nextXp.toLocaleString("vi-VN")} XP!`);
+  refreshParentXpModalDisplay();
+  renderAuthParentXpPanel();
+  if (appState.tab === "parent" && typeof renderParent === "function") renderParent();
+  if (appState.tab === "rewards" && typeof renderRewards === "function") renderRewards();
+  return true;
+}
+
+function refreshParentXpModalDisplay() {
+  if (!_pxpActivePid || !store.profiles || !store.profiles[_pxpActivePid]) return;
+  const p = store.profiles[_pxpActivePid];
+  const nameEl = document.getElementById("pxp-child-name");
+  const curEl = document.getElementById("pxp-current-val");
+  if (nameEl) nameEl.textContent = p.name || _pxpActivePid;
+  if (curEl) curEl.textContent = `⚡ ${Number(p.xp || 0).toLocaleString("vi-VN")} XP`;
+}
+
+function openParentXpModal(pid) {
+  const activeAcc = typeof getActiveAccount === "function" ? getActiveAccount() : null;
+  const p = store.profiles && store.profiles[pid];
+  if (!p) {
+    if (typeof showToast === "function") showToast("⚠️ Không tìm thấy hồ sơ bé này!");
+    return;
+  }
+  if (!canParentEditProfileXp(activeAcc, p)) {
+    if (typeof showToast === "function") showToast("🔒 Chỉ tài khoản Phụ huynh của gia đình bé mới được tăng giảm XP!");
+    return;
+  }
+  _pxpActivePid = pid;
+  refreshParentXpModalDisplay();
+  const inp = document.getElementById("pxp-number-input");
+  if (inp) inp.value = "";
+  const m = document.getElementById("modal-parent-xp");
+  if (m) {
+    m.classList.remove("hidden");
+    m.classList.add("flex");
+  }
+  setTimeout(() => { if (inp) inp.focus(); }, 60);
+}
+
+function closeParentXpModal() {
+  const m = document.getElementById("modal-parent-xp");
+  if (m) {
+    m.classList.add("hidden");
+    m.classList.remove("flex");
+  }
+  _pxpActivePid = null;
+}
+
+function parentAdjustChildXP(pid, deltaOrNull) {
+  if (typeof deltaOrNull === "number" && !Number.isNaN(deltaOrNull)) {
+    applyParentXpValue(pid, "delta", deltaOrNull);
+  } else {
+    openParentXpModal(pid);
+  }
+}
+
+(function initParentXpModalEvents() {
+  // Bulletproof global delegated click handler for all Parent XP edit buttons across the entire app
+  document.addEventListener("click", (e) => {
+    const editBtn = e.target && e.target.closest ? e.target.closest("[data-edit-xp]") : null;
+    if (editBtn) {
+      e.preventDefault();
+      parentAdjustChildXP(editBtn.getAttribute("data-edit-xp"), null);
+      return;
+    }
+    const deltaBtn = e.target && e.target.closest ? e.target.closest("[data-xp-delta]") : null;
+    if (deltaBtn) {
+      e.preventDefault();
+      parentAdjustChildXP(deltaBtn.getAttribute("data-xp-pid"), Number(deltaBtn.getAttribute("data-xp-delta")));
+      return;
+    }
+  });
+  const m = document.getElementById("modal-parent-xp");
+  if (!m) return;
+  const closeBtn = document.getElementById("btn-close-pxp");
+  if (closeBtn) closeBtn.addEventListener("click", closeParentXpModal);
+  m.addEventListener("click", (e) => { if (e.target === m) closeParentXpModal(); });
+  m.querySelectorAll("[data-pxp-quick]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (_pxpActivePid) applyParentXpValue(_pxpActivePid, "delta", Number(btn.dataset.pxpQuick));
+    });
+  });
+  m.querySelectorAll("[data-pxp-set]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (_pxpActivePid) applyParentXpValue(_pxpActivePid, "set", Number(btn.dataset.pxpSet));
+    });
+  });
+  const readInputVal = () => {
+    const inp = document.getElementById("pxp-number-input");
+    const raw = (inp ? inp.value : "").trim().replace(/[.,\s]/g, "");
+    if (!raw || !/^\d+$/.test(raw)) {
+      if (typeof showToast === "function") showToast("⚠️ Hãy nhập số XP nguyên dương (VD: 100 hoặc 500) rồi bấm Cộng / Trừ / Đặt!");
+      return null;
+    }
+    return Number(raw);
+  };
+  const addBtn = document.getElementById("btn-pxp-add");
+  const subBtn = document.getElementById("btn-pxp-sub");
+  const setBtn = document.getElementById("btn-pxp-set");
+  if (addBtn) addBtn.addEventListener("click", () => {
+    const v = readInputVal();
+    if (v !== null && _pxpActivePid) {
+      applyParentXpValue(_pxpActivePid, "delta", v);
+      const inp = document.getElementById("pxp-number-input");
+      if (inp) inp.value = "";
+    }
+  });
+  if (subBtn) subBtn.addEventListener("click", () => {
+    const v = readInputVal();
+    if (v !== null && _pxpActivePid) {
+      applyParentXpValue(_pxpActivePid, "delta", -v);
+      const inp = document.getElementById("pxp-number-input");
+      if (inp) inp.value = "";
+    }
+  });
+  if (setBtn) setBtn.addEventListener("click", () => {
+    const v = readInputVal();
+    if (v !== null && _pxpActivePid) {
+      applyParentXpValue(_pxpActivePid, "set", v);
+      const inp = document.getElementById("pxp-number-input");
+      if (inp) inp.value = "";
+    }
+  });
+})();
+
+function renderAuthParentXpPanel() {
+  const panel = document.getElementById("auth-parent-xp-panel");
+  if (!panel) return;
+  const locked = isAppLockedOut();
+  const acc = typeof getActiveAccount === "function" ? getActiveAccount() : null;
+  if (locked || !acc || (acc.role !== "admin" && acc.role !== "parent")) {
+    panel.classList.add("hidden");
+    panel.innerHTML = "";
+    return;
+  }
+  const pids = typeof getAccessibleProfileIds === "function" ? getAccessibleProfileIds(acc) : Object.keys(store.profiles || {});
+  if (!pids.length) {
+    panel.classList.add("hidden");
+    panel.innerHTML = "";
+    return;
+  }
+  panel.classList.remove("hidden");
+  panel.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-extrabold text-indigo-950">⚡ Tăng / Giảm XP nhanh (Phụ huynh)</div>
+      <span class="text-[10px] font-bold text-indigo-600">Bấm nút hoặc ✏️ nhập số</span>
+    </div>
+    <div class="space-y-2 max-h-48 overflow-y-auto pr-0.5">
+      ${pids.map(pid => {
+        const u = store.profiles[pid];
+        if (!u) return "";
+        return `
+          <div class="bg-white rounded-xl p-2 border border-indigo-100 flex flex-wrap items-center justify-between gap-1.5">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(u.name)}</div>
+              <div class="text-[11px] font-black text-indigo-600">⚡ ${Number(u.xp || 0).toLocaleString("vi-VN")} XP</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-auth-xp-pid="${pid}" data-auth-xp-delta="-50" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold">-50</button>
+              <button type="button" data-auth-xp-pid="${pid}" data-auth-xp-delta="50" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">+50</button>
+              <button type="button" data-auth-xp-pid="${pid}" data-auth-xp-delta="100" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-extrabold">+100</button>
+              <button type="button" data-auth-xp-edit="${pid}" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">✏️</button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  panel.querySelectorAll("[data-auth-xp-delta]").forEach(btn => {
+    btn.addEventListener("click", () => parentAdjustChildXP(btn.dataset.authXpPid, Number(btn.dataset.authXpDelta)));
+  });
+  panel.querySelectorAll("[data-auth-xp-edit]").forEach(btn => {
+    btn.addEventListener("click", () => parentAdjustChildXP(btn.dataset.authXpEdit, null));
+  });
 }
 
 function performLogout() {
