@@ -15709,14 +15709,17 @@ try {
   const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("hoc_thong_minh_hbt_v2");
   if (saved) {
     const parsed = JSON.parse(saved);
-    if (parsed.profiles && parsed.profiles["2014"] && parsed.profiles["2016"] && Array.isArray(parsed.accounts)) {
+    if (parsed && typeof parsed.profiles === "object" && parsed.profiles !== null && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
       const def = createDefaultStore();
-      ["2014", "2016"].forEach(pid => {
-        if (parsed.profiles[pid].timoDone === undefined) parsed.profiles[pid].timoDone = 0;
-        if (!parsed.profiles[pid].dailyQuests) parsed.profiles[pid].dailyQuests = {};
-        if (!Array.isArray(parsed.profiles[pid].redemptions)) parsed.profiles[pid].redemptions = [];
+      Object.keys(parsed.profiles).forEach(pid => {
+        const pr = parsed.profiles[pid];
+        if (!pr || typeof pr !== "object") return;
+        if (pr.timoDone === undefined) pr.timoDone = 0;
+        if (!pr.dailyQuests) pr.dailyQuests = {};
+        if (!Array.isArray(pr.redemptions)) pr.redemptions = [];
       });
       if (!Array.isArray(parsed.rewardsCatalog)) parsed.rewardsCatalog = def.rewardsCatalog;
+      if (!parsed.familyRewards || typeof parsed.familyRewards !== "object") parsed.familyRewards = {};
       if (parsed.geminiApiKey === undefined) parsed.geminiApiKey = "";
       store = parsed;
     }
@@ -15735,11 +15738,16 @@ function getActiveAccount() {
   return store.accounts.find(a => a.id === store.activeAccountId) || store.accounts[0];
 }
 
+const _initPids = Object.keys(store.profiles || {});
+const _initPid = (store.profiles && store.profiles["2014"]) ? "2014" : (_initPids[0] || "2014");
+const _initGrade = (store.profiles && store.profiles[_initPid] && store.profiles[_initPid].grade) || (VALID_GRADES.includes(_initPid) ? _initPid : "2014");
+const _initSubId = (CURRICULUM[_initGrade] && CURRICULUM[_initGrade].subjects && CURRICULUM[_initGrade].subjects[0] && CURRICULUM[_initGrade].subjects[0].id) || "toan7";
+
 let appState = {
-  profile: "2014",
+  profile: _initPid,
   semester: "1",
   tab: "knowledge",
-  subjectId: "toan7",
+  subjectId: _initSubId,
   soundOn: true,
   knowledgeSearch: "",
   knowledgeFilter: "all",
@@ -21275,8 +21283,9 @@ function ensureFamilySchema() {
   if (!store.cloudSync) {
     store.cloudSync = { firebaseUrl: "", roomKey: "hoctap_toan_2026", lastSyncAt: "" };
   }
-  // Auto-hydrate Grade 3 & Grade 1 default profiles for returning users with older localStorage
-  if (store.profiles) {
+  // Auto-hydrate Grade 3 & Grade 1 default profiles ONLY for root family (fam_root)
+  const _hasRootFam = Array.isArray(store.families) && store.families.some(f => f.id === "fam_root" || f.isRoot);
+  if (_hasRootFam && store.profiles && store.profiles["2014"]) {
     if (!store.profiles["lop3"]) {
       store.profiles["lop3"] = createEmptyStudentProfile("Lớp 3 • Tiểu học", "lop3", "fam_root");
     }
