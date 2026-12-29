@@ -15893,6 +15893,18 @@ function showToast(msg) {
   toastTimer = setTimeout(() => { el.classList.add("hidden"); }, 2800);
 }
 
+function calcTimoScoreXP(pct) {
+  if (pct >= 100) return 80;
+  if (pct >= 90) return 50;
+  if (pct >= 80) return 30;
+  return 0;
+}
+function calcQuizScoreXP(pct) {
+  if (pct >= 100) return 40;
+  if (pct >= 90) return 25;
+  if (pct >= 80) return 15;
+  return 0;
+}
 function addXP(points) {
   const u = store.profiles[appState.profile];
   u.xp += points;
@@ -16257,7 +16269,7 @@ ${escapeHtml(a)}</div>
       const id = b.dataset.toggleK;
       const cur = !!u.masteredKnowledge[id];
       u.masteredKnowledge[id] = !cur;
-      if (!cur) { playTone("correct"); addXP(10); trackDailyQuest("know", 1); showToast("+10 XP! Con đã thuộc thêm 1 kiến thức mới 🎉"); }
+      if (!cur) { playTone("correct"); trackDailyQuest("know", 1); showToast("Con đã thuộc thêm 1 kiến thức mới 🎉"); }
       saveData(); renderKnowledge();
     });
   });
@@ -16632,9 +16644,18 @@ function renderTimo() {
     let rightCnt = 0;
     sess.items.forEach((it, i) => { if (isTimoAnswerCorrect(it, sess.answers[i], sess.format)) rightCnt++; });
     u.timoDone = (u.timoDone || 0) + 1;
-    addXP(rightCnt * 5 + 20); trackDailyQuest("math", sess.items.length || 1);
+    const timoPct = sess.items.length ? Math.round((rightCnt / sess.items.length) * 100) : 0;
+    const timoXp = calcTimoScoreXP(timoPct);
+    sess.earnedXp = timoXp;
+    if (timoXp > 0) {
+      addXP(timoXp);
+      showToast(`🏆 TIMO đúng ${timoPct}%! Nhận thưởng +${timoXp} XP!`);
+    } else {
+      showToast(`💪 TIMO đúng ${timoPct}% (cần đạt từ 80% trở lên mới được cộng XP nhé!)`);
+    }
+    trackDailyQuest("math", sess.items.length || 1);
     saveData();
-    if (rightCnt / sess.items.length >= 0.6) { playTone("win"); fireConfetti(); }
+    if (timoPct >= 80) { playTone("win"); fireConfetti(); }
     renderTimo();
   };
 
@@ -17783,7 +17804,7 @@ function renderQuiz() {
       const isRight = oIdx === item.correctIdx;
       if (appState.quizMode === "study") {
         if (!u.wrongQuizzes[sub.id]) u.wrongQuizzes[sub.id] = [];
-        if (isRight) { playTone("correct"); addXP(10); u.wrongQuizzes[sub.id] = u.wrongQuizzes[sub.id].filter(id => id !== item.id); }
+        if (isRight) { playTone("correct"); u.wrongQuizzes[sub.id] = u.wrongQuizzes[sub.id].filter(id => id !== item.id); }
         else { playTone("wrong"); if (!u.wrongQuizzes[sub.id].includes(item.id)) u.wrongQuizzes[sub.id].push(item.id); }
         saveData();
       } else { playTone("flip"); }
@@ -17806,10 +17827,18 @@ function renderQuiz() {
       const s10 = Number(((rightCnt / sess.items.length) * 10).toFixed(1));
       dm[sess.examNo] = Math.max(dm[sess.examNo] || 0, s10);
     }
-    if (appState.quizMode === "exam") addXP(rightCnt * 10);
+    const quizPct = sess.items.length ? Math.round((rightCnt / sess.items.length) * 100) : 0;
+    const quizXp = calcQuizScoreXP(quizPct);
+    sess.earnedXp = quizXp;
+    if (quizXp > 0) {
+      addXP(quizXp);
+      showToast(`🎉 Đúng ${quizPct}%! Nhận thưởng +${quizXp} XP!`);
+    } else {
+      showToast(`💪 Đúng ${quizPct}% (cần đạt từ 80% trở lên mới được cộng XP nhé!)`);
+    }
     const _qKey = mapSubjectToQuestKey(sub.id); if (_qKey) trackDailyQuest(_qKey, sess.items.length || 1);
     saveData();
-    if (rightCnt / sess.items.length >= 0.7) { playTone("win"); fireConfetti(); }
+    if (quizPct >= 80) { playTone("win"); fireConfetti(); }
     renderQuiz();
   });
   lucide.createIcons();
@@ -18443,7 +18472,7 @@ function renderMatch() {
   }
   const ms = appState.matchSession;
   if (ms.finished) {
-    container.innerHTML = `<div class="max-w-xl mx-auto bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center space-y-4"><div class="text-5xl">🏆</div><h2 class="text-2xl font-extrabold text-slate-900">Hoàn thành trong ${ms.seconds.toFixed(1)} giây!</h2><p class="text-sm text-emerald-700 font-bold">+30 XP • Kỷ lục: ${(u.bestMatch[sub.id] || ms.seconds).toFixed(1)}s</p><button id="btn-replay-match" type="button" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">🔄 Chơi lại</button></div>`;
+    container.innerHTML = `<div class="max-w-xl mx-auto bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center space-y-4"><div class="text-5xl">🏆</div><h2 class="text-2xl font-extrabold text-slate-900">Hoàn thành trong ${ms.seconds.toFixed(1)} giây!</h2><p class="text-sm text-emerald-700 font-bold"> • Kỷ lục: ${(u.bestMatch[sub.id] || ms.seconds).toFixed(1)}s</p><button id="btn-replay-match" type="button" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">🔄 Chơi lại</button></div>`;
     document.getElementById("btn-replay-match").addEventListener("click", startMatchGame);
     return;
   }
@@ -18458,7 +18487,7 @@ function renderMatch() {
         const t1 = ms.tiles.find(x => x.uid === ms.selected[0]), t2 = ms.tiles.find(x => x.uid === ms.selected[1]);
         if (t1.pairId === t2.pairId && t1.type !== t2.type) {
           t1.matched = true; t2.matched = true; ms.matchedCount++; ms.selected = []; playTone("correct");
-          if (ms.matchedCount === ms.totalPairs) { ms.finished = true; clearInterval(ms.timer); addXP(30); if (!u.bestMatch[sub.id] || ms.seconds < u.bestMatch[sub.id]) { u.bestMatch[sub.id] = ms.seconds; saveData(); } playTone("win"); fireConfetti(); }
+          if (ms.matchedCount === ms.totalPairs) { ms.finished = true; clearInterval(ms.timer); if (!u.bestMatch[sub.id] || ms.seconds < u.bestMatch[sub.id]) { u.bestMatch[sub.id] = ms.seconds; saveData(); } playTone("win"); fireConfetti(); }
           renderMatch();
         } else { playTone("wrong"); renderMatch(); setTimeout(() => { if (appState.matchSession) { appState.matchSession.selected = []; renderMatch(); } }, 550); }
       } else { renderMatch(); }
@@ -18620,7 +18649,7 @@ function togglePomo() {
     appState.pomoRunning = true; clearInterval(appState.pomoInterval);
     appState.pomoInterval = setInterval(() => {
       if (appState.pomoRemaining > 0) { appState.pomoRemaining--; updatePomoUI(); }
-      else { clearInterval(appState.pomoInterval); appState.pomoRunning = false; playTone("win"); fireConfetti(); addXP(25); showToast("🎉 Hết phiên tập trung! +25 XP"); updatePomoUI(); }
+      else { clearInterval(appState.pomoInterval); appState.pomoRunning = false; playTone("win"); fireConfetti(); showToast("🎉 Hết phiên tập trung! Con làm rất tốt!"); updatePomoUI(); }
     }, 1000);
   }
   updatePomoUI();
@@ -19737,7 +19766,7 @@ function renderAiEng() {
 
         ${appState.dictFeedback ? `
           <div class="p-4 rounded-2xl border text-sm ${appState.dictFeedback.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-rose-300 bg-rose-50 text-rose-900'}">
-            <div class="font-extrabold">${appState.dictFeedback.ok ? '🎉 Chính xác 100%! +15 XP' : '💪 Gần đúng rồi, con xem đáp án chuẩn nhé:'}</div>
+            <div class="font-extrabold">${appState.dictFeedback.ok ? '🎉 Chính xác 100%!' : '💪 Gần đúng rồi, con xem đáp án chuẩn nhé:'}</div>
             <div class="mt-1 font-bold text-slate-900">${escapeHtml(dictItem.sentence)}</div>
             <div class="mt-1 text-xs text-slate-600">💡 ${escapeHtml(dictItem.note)}</div>
           </div>
@@ -19776,7 +19805,7 @@ function renderAiEng() {
       const reply = await generateTutorReply(txt, topic);
       appState.aiSending = false;
       appState.aiChatLog.push({ role: "ai", text: reply.text, live: reply.isLiveAI });
-      addXP(10); trackDailyQuest("eng", 1);
+      trackDailyQuest("eng", 1);
       renderAiEng();
       const sc = document.getElementById("ai-chat-scroll"); if (sc) sc.scrollTop = sc.scrollHeight;
       speakEnglishAI(reply.text, false);
@@ -19797,8 +19826,8 @@ function renderAiEng() {
         const res = scorePronunciation(pronItem.text, spoken);
         appState.pronLastResult = res;
         trackDailyQuest("eng", 1);
-        if (res.score >= 80) { playTone("correct"); addXP(15); showToast(`Tuyệt vời ${res.score}%! +15 XP 🌟`); }
-        else { playTone("flip"); addXP(5); }
+        if (res.score >= 80) { playTone("correct"); showToast(`Tuyệt vời ${res.score}%! 🌟`); }
+        else { playTone("flip"); }
         renderAiEng();
       });
     });
@@ -19813,7 +19842,7 @@ function renderAiEng() {
       const ok = normalizeWords(userStr).join(" ") === normalizeWords(dictItem.sentence).join(" ");
       appState.dictFeedback = { ok };
       trackDailyQuest("eng", 1);
-      if (ok) { playTone("correct"); addXP(15); } else { playTone("wrong"); }
+      if (ok) { playTone("correct"); } else { playTone("wrong"); }
       renderAiEng();
     };
 
@@ -20498,7 +20527,7 @@ function renderAiHub() {
       isLiveAI: reply.isLiveAI
     });
     appState.aiHubLoading = false;
-    addXP(5);
+    // XP chỉ cộng qua Nhiệm vụ ngày/tuần, Điểm danh và Điểm thi học kỳ
     renderAiHub();
   }
 
@@ -21686,7 +21715,7 @@ if (_origRenderIelts) {
           qPanel.querySelectorAll("[data-vq-opt]").forEach(b => b.addEventListener("click", () => {
             const cur = vq.questions[vq.idx];
             cur.picked = Number(b.dataset.vqOpt);
-            if (cur.picked === cur.ans) { vq.score++; if (typeof playTone === "function") playTone("correct"); if (typeof addXP === "function") addXP(5); }
+            if (cur.picked === cur.ans) { vq.score++; if (typeof playTone === "function") playTone("correct"); }
             else { if (typeof playTone === "function") playTone("wrong"); }
             renderIelts();
           }));
@@ -22857,9 +22886,9 @@ Return ONLY valid JSON with this exact schema (explanations in Vietnamese, Engli
 }`;
     const aiRes = await callGeminiIeltsExaminer(aiPrompt);
     appState.ieltsAiWritingResult = Object.assign({}, offline, { mode: "ai", ai: aiRes, overall: aiRes.overall || offline.overall });
-    if (typeof addXP === "function") addXP(20);
+    // XP chỉ cộng qua Nhiệm vụ ngày/tuần, Điểm danh và Điểm thi học kỳ
     if (typeof playTone === "function") playTone("correct");
-    showToast(`🎓 Giám khảo AI đã chấm xong: Band ${Number(appState.ieltsAiWritingResult.overall).toFixed(1)}! (+20 XP)`);
+    showToast(`🎓 Giám khảo AI đã chấm xong: Band ${Number(appState.ieltsAiWritingResult.overall).toFixed(1)}!`);
   } catch (e) {
     appState.ieltsAiWritingResult = offline;
     showToast("⚠️ Không gọi được Gemini AI (" + e.message + "), đã chuyển sang phân tích Offline!");
@@ -22907,12 +22936,12 @@ Return ONLY valid JSON (comments in Vietnamese, English upgrades & follow-up in 
 }`;
     const aiRes = await callGeminiIeltsExaminer(aiPrompt);
     appState.ieltsAiSpeakResult = Object.assign({}, offline, { mode: "ai", ai: aiRes, overall: aiRes.overall || offline.overall, sample: spObj.sample });
-    if (typeof addXP === "function") addXP(20);
+    // XP chỉ cộng qua Nhiệm vụ ngày/tuần, Điểm danh và Điểm thi học kỳ
     if (typeof playTone === "function") playTone("correct");
     if (aiRes.followUpQuestion && typeof ieltsSpeak === "function") {
       setTimeout(() => ieltsSpeak(aiRes.followUpQuestion), 400);
     }
-    showToast(`🎙️ Giám khảo AI đã chấm Speaking: Band ${Number(appState.ieltsAiSpeakResult.overall).toFixed(1)}! (+20 XP)`);
+    showToast(`🎙️ Giám khảo AI đã chấm Speaking: Band ${Number(appState.ieltsAiSpeakResult.overall).toFixed(1)}!`);
   } catch (e) {
     appState.ieltsAiSpeakResult = Object.assign({}, offline, { sample: spObj.sample });
     showToast("⚠️ Không gọi được Gemini AI (" + e.message + "), đã chuyển sang phân tích Offline!");
@@ -23529,7 +23558,7 @@ function renderIelts4SkillsPro(slot) {
             <button id="btn-sk-prev" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">← Thẻ trước</button>
             <div class="flex gap-2">
               <button id="btn-sk-mark-review" type="button" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold">🔁 Chưa nhớ (Ôn lại)</button>
-              <button id="btn-sk-mark-done" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">✅ Đã thuộc (+5 XP)</button>
+              <button id="btn-sk-mark-done" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">✅ Đã thuộc</button>
             </div>
             <button id="btn-sk-next" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Thẻ tiếp →</button>
           </div>
@@ -23583,11 +23612,11 @@ function renderIelts4SkillsPro(slot) {
       const wasDone = !!m[curCard.id];
       m[curCard.id] = true;
       saveData();
-      if (!wasDone && typeof addXP === "function") addXP(5);
+      // XP chỉ cộng qua Nhiệm vụ ngày/tuần, Điểm danh và Điểm thi học kỳ
       if (typeof playTone === "function") playTone("correct");
       appState.ieltsSkillCardIdx = (appState.ieltsSkillCardIdx + 1) % deck.length;
       appState.ieltsSkillCardFlipped = false;
-      showToast("✅ Tuyệt vời! Đã đánh dấu thuộc thẻ (+5 XP)");
+      showToast("✅ Tuyệt vời! Đã đánh dấu thuộc thẻ!");
       renderIelts();
     });
     document.getElementById("btn-sk-mark-review").addEventListener("click", () => {
@@ -25854,7 +25883,7 @@ if (typeof renderExtraReviewHub === "function") {
         const vq = appState.extraVerbQuiz;
         const cur = vq.questions[vq.idx];
         cur.picked = Number(b.dataset.evqOpt);
-        if (cur.picked === cur.ans) { vq.score++; if (typeof playTone === "function") playTone("correct"); if (typeof addXP === "function") addXP(5); }
+        if (cur.picked === cur.ans) { vq.score++; if (typeof playTone === "function") playTone("correct"); }
         else if (typeof playTone === "function") playTone("wrong");
         renderKnowledge();
       }));
