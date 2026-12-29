@@ -19550,13 +19550,46 @@ function scorePronunciation(target, spoken) {
   return { score, details, spoken };
 }
 
+function pickBestNativeEnglishVoice(lang) {
+  try {
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    const prefix = (lang || "en-US").toLowerCase();
+    const langPrefix = prefix.slice(0, 2);
+    const matching = voices.filter(v => (v.lang || "").toLowerCase().startsWith(prefix))
+      .concat(voices.filter(v => (v.lang || "").toLowerCase().startsWith(langPrefix) && !(v.lang || "").toLowerCase().startsWith(prefix)));
+    if (!matching.length) return null;
+    const scoreVoice = (v) => {
+      const n = (v.name || "").toLowerCase();
+      let s = 0;
+      if ((v.lang || "").toLowerCase() === prefix) s += 40;
+      if (/natural|neural|premium|enhanced|online/.test(n)) s += 50;
+      if (/google us english|google uk english|samantha|ava|allison|alex|nicky|aaron|daniel|martha|serena|aria|jenny|guy|ryan|sonia/.test(n)) s += 35;
+      if (/compact|espeak|festival|robot/.test(n)) s -= 40;
+      if (v.localService === false) s += 10;
+      return s;
+    };
+    matching.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return matching[0];
+  } catch (e) { return null; }
+}
+
+if (typeof window !== "undefined" && "speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+  try { window.speechSynthesis.getVoices(); } catch (e) {}
+}
+
 function speakEnglishAI(text, slow = false) {
   try {
     if (!("speechSynthesis" in window)) { showToast("Trình duyệt không hỗ trợ giọng đọc AI."); return; }
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = appState.aiAccent || "en-US";
-    u.rate = slow ? 0.72 : appState.aiRate;
+    const cleanText = String(text || "").replace(/[*_`#]/g, "").trim();
+    const u = new SpeechSynthesisUtterance(cleanText);
+    const targetLang = appState.aiAccent || "en-US";
+    u.lang = targetLang;
+    const bestVoice = pickBestNativeEnglishVoice(targetLang);
+    if (bestVoice) u.voice = bestVoice;
+    u.pitch = 1.0;
+    u.rate = slow ? 0.74 : (appState.aiRate || 0.96);
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -19597,16 +19630,43 @@ function startVoiceInput(onResult) {
   }
 }
 
+function _pickNonRepeating(pool, usedList) {
+  if (!Array.isArray(pool) || !pool.length) return "";
+  const unused = pool.filter(x => !usedList.includes(x));
+  const candidates = unused.length ? unused : pool;
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  usedList.push(chosen);
+  if (usedList.length > 30) usedList.shift();
+  return chosen;
+}
+
 async function generateTutorReply(userMsg, topic) {
   const gradeDesc = getAiEnglishGradeDesc(typeof getProfileGrade === "function" ? getProfileGrade(appState.profile) : appState.profile);
-  // If user configured a real Gemini API Key, call Gemini 2.5 Flash live!
+  const recentHistory = (appState.aiChatLog || []).slice(-10)
+    .map(m => `${m.role === "user" ? "Student" : "Coach Alex"}: ${m.text}`).join("\n");
+
+  // If user configured a real Gemini API Key, call Gemini 2.5 Flash with FULL conversation history!
   if (store.geminiApiKey && store.geminiApiKey.trim().length > 10) {
     try {
-      const prompt = `You are Coach Alex, a warm, encouraging 1-on-1 native English tutor for a ${gradeDesc} in Hanoi, Vietnam. Topic: "${topic.title}". The student just said: "${userMsg}". Reply in 2-3 short, friendly English sentences: (1) Gently praise or correct any grammar mistake in 1 short sentence, (2) Ask 1 natural follow-up question to keep the 2-way conversation going. Keep vocabulary suitable for their grade.`;
+      const prompt = `You are Coach Alex, a friendly, lively native English speaker from the US/UK chatting 1-on-1 with a ${gradeDesc} in Hanoi, Vietnam.
+Topic: "${topic.title}".
+Recent conversation:
+${recentHistory}
+Student just said: "${userMsg}"
+
+Rules to sound 100% natural like a real native speaker:
+- NEVER repeat phrases, greetings, or questions you already asked above!
+- Use natural everyday English with contractions (That's awesome!, Oh cool!, No way!, I'd love to know...).
+- React directly to what the student just said instead of generic praise like "Great job! Very clear and natural English!".
+- Only give a brief, gentle grammar tip if there is a real mistake; otherwise just keep the chat flowing naturally.
+- Keep your reply to 2-3 short, spoken-style sentences ending with 1 fresh, curious follow-up question.`;
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(store.geminiApiKey.trim())}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.9, topP: 0.95 }
+        })
       });
       if (resp.ok) {
         const data = await resp.json();
@@ -19616,18 +19676,107 @@ async function generateTutorReply(userMsg, topic) {
     } catch (e) {}
   }
 
-  // Smart built-in 1-on-1 grammar & conversation coach (works 100% free & instant)
-  const lower = userMsg.toLowerCase();
-  let tip = "";
-  if (/\bi am like\b/.test(lower)) tip = "Small tip: Say 'I like...' instead of 'I am like...'. ";
-  else if (/\byesterday\b/.test(lower) && /\b(go|eat|see|play|visit)\b/.test(lower)) tip = "Small tip: With 'yesterday', use Past Simple (went, ate, saw, played, visited)! ";
-  else if (/\bshould to\b/.test(lower)) tip = "Small tip: After 'should', use the base verb without 'to' (e.g. 'should drink'). ";
-  else if (userMsg.trim().split(/\s+/).length < 3) tip = "Nice start! Try answering in a full sentence next time! ";
-  else tip = "Great job! Very clear and natural English! ";
+  // Natural, context-aware, non-repeating built-in Native English Coach (works 100% free & offline!)
+  if (!Array.isArray(appState.aiUsedOpeners)) appState.aiUsedOpeners = [];
+  if (!Array.isArray(appState.aiUsedFollows)) appState.aiUsedFollows = [];
 
-  const userTurns = appState.aiChatLog.filter(m => m.role === "user").length;
-  const follow = topic.followUps[(userTurns - 1) % topic.followUps.length];
-  return { text: tip + follow, isLiveAI: false };
+  const msg = String(userMsg || "").trim();
+  const lower = msg.toLowerCase();
+  const words = msg.split(/\s+/).filter(Boolean);
+
+  // 1. Gentle, natural grammar recasting (only when an actual mistake occurs)
+  let tip = "";
+  if (/\bi am like\b/.test(lower)) tip = "Quick native tip: we say \"I like...\" instead of \"I am like...\". ";
+  else if (/\byesterday\b/.test(lower) && /\b(go|eat|see|play|visit|buy|watch)\b/.test(lower)) tip = "Tiny tip: since it's \"yesterday\", use Past Simple like went, ate, saw, or played! ";
+  else if (/\bshould to\b|\bcan to\b|\bmust to\b/.test(lower)) tip = "Quick tip: after can/should/must, just use the base verb with no \"to\"! ";
+  else if (/\bgo to home\b/.test(lower)) tip = "Native tip: we just say \"go home\" (no \"to\" needed)! ";
+  else if (/\bmore better\b/.test(lower)) tip = "Tiny tip: \"better\" is already comparative, so just say \"much better\"! ";
+  else if (/\b(he|she)\s+(like|play|go|have|want|love)\b/.test(lower)) tip = "Watch that third-person \"-s\" (he likes / she plays / he goes)! ";
+
+  // 2. Context-aware natural native reaction (reacts directly to what the student said!)
+  let reaction = "";
+  if (/\?$/.test(msg) || /\b(what about you|and you|how about you|do you like)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Ooh, thanks for asking! Honestly, I love chilling with good music and exploring new cafes on weekends.",
+      "Haha, good question! For me, I'm really into sports, reading sci-fi, and trying Vietnamese street food.",
+      "I'm glad you asked! When I'm not teaching, I usually go for a run or hang out with friends."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(football|soccer|basketball|badminton|swim|swimming|sport|run|cycling|bike|chess)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Oh nice, staying active like that is awesome!",
+      "No way, that's such a fun way to get moving and blow off steam!",
+      "Sounds super energetic! I bet you've gotten pretty good at it."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(game|gaming|roblox|minecraft|video game|play|youtube|tiktok|movie|anime|cartoon)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Haha, I get why you're into that — it's super entertaining!",
+      "Oh cool! That's definitely a fun way to unwind after a long day at school.",
+      "Nice choice! Balancing study time with a little fun like that is smart."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(music|song|sing|guitar|piano|draw|drawing|paint|art|book|read|reading|comic)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Whoa, that's really creative! I love how relaxing that can be.",
+      "Oh awesome, having a creative hobby like that is so cool!",
+      "That sounds super cozy! You must have a great imagination."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(food|eat|pho|pizza|noodle|chicken|ice cream|milk tea|cook|breakfast|lunch|dinner)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Mmm, now you're making me hungry! That sounds delicious.",
+      "Oh yum! You've got seriously good taste in food.",
+      "Haha, I could totally go for some of that right now!"
+    ], appState.aiUsedOpeners);
+  } else if (/\b(math|english|science|school|class|teacher|friend|homework|test|exam|study)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "That makes total sense! School life can be busy, huh?",
+      "Oh I hear you! It's always way better when you enjoy what you're learning.",
+      "Nice! Having good friends and interesting classes makes school fly by."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(family|mom|mother|dad|father|brother|sister|parents|grandma|grandpa|pet|dog|cat)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Aww, that's really sweet! Spending time together like that is the best.",
+      "That sounds so warm and fun — you must be really close!",
+      "Love hearing that! Family moments like those make the best memories."
+    ], appState.aiUsedOpeners);
+  } else if (/\b(tired|boring|hard|difficult|sad|busy|stress)\b/.test(lower)) {
+    reaction = _pickNonRepeating([
+      "Aw, I totally get that — some days really do feel exhausting.",
+      "Hang in there! Even tough days get easier once you take a quick breather.",
+      "Yeah, that can be pretty tiring. Hopefully you get some nice rest soon!"
+    ], appState.aiUsedOpeners);
+  } else if (words.length < 3) {
+    reaction = _pickNonRepeating([
+      "Gotcha! Can you stretch that into a full sentence for me?",
+      "Ooh, short and sweet! Tell me a tiny bit more in a full sentence!",
+      "Nice start — try adding one more detail so it sounds even more natural!"
+    ], appState.aiUsedOpeners);
+  } else {
+    reaction = _pickNonRepeating([
+      "Oh cool, I really like how you explained that!",
+      "That sounds pretty awesome, honestly!",
+      "Nice one! You're sounding super natural today.",
+      "Haha, I love that! Sounds like a great time.",
+      "Oh interesting — I hadn't thought of it that way!",
+      "Sweet! You express your ideas really clearly."
+    ], appState.aiUsedOpeners);
+  }
+
+  // 3. Rich pool of non-repeating native follow-up questions (topic-specific + natural conversational expanders)
+  const extraNativeFollowUps = [
+    "What's your favorite part about it?",
+    "How did you first get into that?",
+    "Who do you usually do that with?",
+    "If you had a whole free weekend, what would you pick first?",
+    "Have you tried anything new with it lately?",
+    "What's one funny or cool memory you have from doing that?",
+    "Do your friends at school like it too, or is it mostly your own thing?",
+    "Would you recommend it to someone trying it for the first time? Why?",
+    "How often do you get to do that during a busy school week?",
+    "If you could level up one skill this year, what would it be?"
+  ];
+  const allFollowUps = [].concat(topic.followUps || [], extraNativeFollowUps);
+  const follow = _pickNonRepeating(allFollowUps, appState.aiUsedFollows);
+
+  return { text: `${tip}${reaction} ${follow}`.trim(), isLiveAI: false };
 }
 
 function renderAiEng() {
