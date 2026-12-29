@@ -348,6 +348,30 @@
           <button id="btn-pxp-set" type="button" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">🎯 Đặt số này</button>
         </div>
       </div>
+      <div id="pxp-sync-hint" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
+        💡 <strong>Đồng bộ sang máy con:</strong> Điểm mới đã lưu trên máy này. Để cập nhật ngay sang máy con, bấm <b>🔗 Link máy khác</b> gửi cho con hoặc bật <b>☁️ Đồng bộ Đám mây</b> trong Góc Bố Mẹ.
+      </div>
+    </div>
+  </div>
+
+  <!-- Built-in Change Password Modal (Works on iPhone PWA, Zalo, Safari, Chrome & Desktop — no prompt() needed) -->
+  <div id="modal-change-pass" class="fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-amber-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wide text-amber-600">🔑 Đổi mật khẩu tài khoản</div>
+          <h3 id="chp-acc-label" class="text-base font-extrabold text-slate-900 mt-0.5">—</h3>
+        </div>
+        <button id="btn-close-chp" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 font-bold text-sm">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-extrabold text-slate-700">Mật khẩu mới (ít nhất 4 ký tự):</label>
+        <div class="relative">
+          <input id="chp-new-pass" type="text" autocomplete="off" placeholder="Nhập mật khẩu mới..." class="w-full rounded-xl border border-slate-300 pl-3 pr-16 py-2.5 text-sm font-bold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button type="button" data-toggle-pw="chp-new-pass" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">🙈 Ẩn</button>
+        </div>
+        <button id="btn-confirm-chp" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold shadow-sm">✅ Lưu mật khẩu mới</button>
+      </div>
     </div>
   </div>
 
@@ -22382,7 +22406,7 @@ function buildFamilyInviteLink(familyId) {
   Object.keys(store.profiles).forEach(pid => {
     if (store.profiles[pid].familyId === familyId) {
       const p = store.profiles[pid];
-      famProfiles[pid] = { name: p.name, grade: p.grade, familyId: p.familyId };
+      famProfiles[pid] = { name: p.name, grade: p.grade, familyId: p.familyId, xp: p.xp || 0, xpUpdatedAt: p.xpUpdatedAt || 0 };
     }
   });
   const payload = {
@@ -22519,7 +22543,18 @@ async function cloudPullAllFamilies(silent = false) {
         }
         if (Array.isArray(entry.accounts)) {
           entry.accounts.forEach(acc => {
-            if (!store.accounts.some(a => a.id === acc.id)) store.accounts.push(acc);
+            const localAcc = store.accounts.find(a => a.id === acc.id || (a.username && acc.username && a.username.toLowerCase() === acc.username.toLowerCase()));
+            if (!localAcc) {
+              store.accounts.push(acc);
+            } else {
+              const localPwTs = Number(localAcc.passwordUpdatedAt || 0);
+              const incPwTs = Number(acc.passwordUpdatedAt || 0);
+              if (incPwTs > localPwTs && acc.password) {
+                localAcc.password = acc.password;
+                localAcc.passwordUpdatedAt = incPwTs;
+              }
+              if (acc.displayName) localAcc.displayName = acc.displayName;
+            }
           });
         }
       });
@@ -22579,6 +22614,18 @@ function processInviteHash() {
     return false;
   }
 }
+
+// Auto-pull family progress (XP + passwords) on startup & every 45s when Firebase is configured
+setTimeout(() => {
+  if (store.cloudSync && store.cloudSync.firebaseUrl) {
+    cloudPullAllFamilies(true);
+  }
+}, 1200);
+setInterval(() => {
+  if (store.cloudSync && store.cloudSync.firebaseUrl && !document.hidden) {
+    cloudPullAllFamilies(true);
+  }
+}, 45000);
 
 // Auto-push family progress to Firebase on saveData (debounced 4s) if cloudSync is enabled
 let _cloudPushTimer = null;
@@ -24190,7 +24237,7 @@ function buildMemberDeviceLink(accId) {
     const p = store.profiles[pid];
     if ((p.familyId || "fam_root") !== fid) return;
     if (isChild && targetAcc.profileId && pid !== targetAcc.profileId) return;
-    memberProfiles[pid] = { name: p.name, grade: p.grade, familyId: fid };
+    memberProfiles[pid] = { name: p.name, grade: p.grade, familyId: fid, xp: p.xp || 0, xpUpdatedAt: p.xpUpdatedAt || 0 };
   });
   const payload = {
     v: 1,
@@ -24234,9 +24281,23 @@ processInviteHash = function() {
     Object.keys(payload.profiles || {}).forEach(pid => {
       const p = payload.profiles[pid];
       const existing = (store.profiles && store.profiles[pid]) ? store.profiles[pid] : null;
-      newProfiles[pid] = existing
-        ? Object.assign(existing, { name: p.name, grade: p.grade, familyId: fid })
-        : createEmptyStudentProfile(p.name, p.grade, fid);
+      if (existing) {
+        existing.name = p.name;
+        existing.grade = p.grade;
+        existing.familyId = fid;
+        if (typeof p.xp === "number" && (Number(p.xpUpdatedAt || 0) >= Number(existing.xpUpdatedAt || 0))) {
+          existing.xp = Math.max(0, p.xp);
+          existing.xpUpdatedAt = Number(p.xpUpdatedAt || Date.now());
+        }
+        newProfiles[pid] = existing;
+      } else {
+        const fresh = createEmptyStudentProfile(p.name, p.grade, fid);
+        if (typeof p.xp === "number") {
+          fresh.xp = Math.max(0, p.xp);
+          fresh.xpUpdatedAt = Number(p.xpUpdatedAt || 0);
+        }
+        newProfiles[pid] = fresh;
+      }
     });
     const loginAcc = (payload.loginAccountId && payload.accounts.find(a => a.id === payload.loginAccountId))
       || payload.accounts.find(a => a.role === "parent")
@@ -25225,15 +25286,7 @@ renderParent = function() {
         chBtn.textContent = "🔑 Đổi mật khẩu";
         chBtn.addEventListener("click", () => {
           const curAcc = getActiveAccount();
-          const np = prompt(`🔑 Nhập mật khẩu MỚI cho tài khoản "${curAcc.username}" (ít nhất 4 ký tự):`, "");
-          if (np === null) return;
-          const clean = np.trim();
-          if (clean.length < 4) { showToast("Mật khẩu mới phải từ 4 ký tự trở lên!"); return; }
-          curAcc.password = clean;
-          saveData();
-          playTone("correct");
-          showToast(`✅ Đã đổi mật khẩu cho tài khoản "${curAcc.username}" thành công!`);
-          renderParent();
+          if (curAcc && typeof openChangePassModal === "function") openChangePassModal(curAcc.id);
         });
         exportBtn.parentElement.insertBefore(chBtn, exportBtn);
       }
@@ -25248,17 +25301,7 @@ renderParent = function() {
         pBtn.className = "px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold";
         pBtn.textContent = "🔑 Đổi MK";
         pBtn.addEventListener("click", () => {
-          const target = store.accounts.find(a => a.id === accId);
-          if (!target) return;
-          const np = prompt(`🔑 Nhập mật khẩu MỚI cho "${target.displayName}" (${target.username}) — ít nhất 4 ký tự:`, "");
-          if (np === null) return;
-          const clean = np.trim();
-          if (clean.length < 4) { showToast("Mật khẩu phải từ 4 ký tự trở lên!"); return; }
-          target.password = clean;
-          saveData();
-          playTone("correct");
-          showToast(`✅ Đã cập nhật mật khẩu cho "${target.displayName}"!`);
-          renderParent();
+          if (typeof openChangePassModal === "function") openChangePassModal(accId);
         });
         delBtn.parentElement.insertBefore(pBtn, delBtn);
       });
@@ -26898,6 +26941,9 @@ function applyParentXpValue(pid, mode, amount) {
   p.xp = nextXp;
   p.xpUpdatedAt = Date.now();
   saveData();
+  if (store.cloudSync && store.cloudSync.firebaseUrl && typeof cloudPushFamily === "function") {
+    cloudPushFamily(p.familyId || "fam_root", true);
+  }
   updateHeaderStats();
   if (typeof playTone === "function") playTone("correct");
   if (typeof showToast === "function") showToast(`✅ Đã cập nhật XP của ${p.name}: ${curXp.toLocaleString("vi-VN")} → ${nextXp.toLocaleString("vi-VN")} XP!`);
@@ -26915,6 +26961,11 @@ function refreshParentXpModalDisplay() {
   const curEl = document.getElementById("pxp-current-val");
   if (nameEl) nameEl.textContent = p.name || _pxpActivePid;
   if (curEl) curEl.textContent = `⚡ ${Number(p.xp || 0).toLocaleString("vi-VN")} XP`;
+  const hintEl = document.getElementById("pxp-sync-hint");
+  if (hintEl) {
+    if (store.cloudSync && store.cloudSync.firebaseUrl) hintEl.classList.add("hidden");
+    else hintEl.classList.remove("hidden");
+  }
 }
 
 function openParentXpModal(pid) {
@@ -26939,6 +26990,60 @@ function openParentXpModal(pid) {
   }
   setTimeout(() => { if (inp) inp.focus(); }, 60);
 }
+
+let _chpTargetAccId = null;
+
+function openChangePassModal(accId) {
+  const target = (store.accounts || []).find(a => a.id === accId);
+  if (!target) return;
+  _chpTargetAccId = accId;
+  const lbl = document.getElementById("chp-acc-label");
+  if (lbl) lbl.textContent = `${target.displayName} (${target.username})`;
+  const inp = document.getElementById("chp-new-pass");
+  if (inp) { inp.type = "text"; inp.value = ""; }
+  const m = document.getElementById("modal-change-pass");
+  if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+  setTimeout(() => { if (inp) inp.focus(); }, 60);
+}
+
+function closeChangePassModal() {
+  const m = document.getElementById("modal-change-pass");
+  if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+  _chpTargetAccId = null;
+}
+
+(function initChangePassModalEvents() {
+  const m = document.getElementById("modal-change-pass");
+  if (!m) return;
+  const closeBtn = document.getElementById("btn-close-chp");
+  if (closeBtn) closeBtn.addEventListener("click", closeChangePassModal);
+  m.addEventListener("click", (e) => { if (e.target === m) closeChangePassModal(); });
+  const saveNewPass = () => {
+    if (!_chpTargetAccId) return;
+    const target = (store.accounts || []).find(a => a.id === _chpTargetAccId);
+    if (!target) return;
+    const inp = document.getElementById("chp-new-pass");
+    const clean = (inp ? inp.value : "").trim();
+    if (clean.length < 4) {
+      if (typeof showToast === "function") showToast("⚠️ Mật khẩu mới phải từ 4 ký tự trở lên!");
+      return;
+    }
+    target.password = clean;
+    target.passwordUpdatedAt = Date.now();
+    saveData();
+    if (store.cloudSync && store.cloudSync.firebaseUrl && typeof cloudPushFamily === "function") {
+      cloudPushFamily(target.familyId || "fam_root", true);
+    }
+    if (typeof playTone === "function") playTone("correct");
+    if (typeof showToast === "function") showToast(`✅ Đã đổi mật khẩu cho "${target.username}" thành "${clean}"!`);
+    closeChangePassModal();
+    if (appState.tab === "parent" && typeof renderParent === "function") renderParent();
+  };
+  const confirmBtn = document.getElementById("btn-confirm-chp");
+  if (confirmBtn) confirmBtn.addEventListener("click", saveNewPass);
+  const inp = document.getElementById("chp-new-pass");
+  if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNewPass(); } });
+})();
 
 function closeParentXpModal() {
   const m = document.getElementById("modal-parent-xp");
