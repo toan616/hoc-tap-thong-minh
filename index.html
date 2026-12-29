@@ -99,9 +99,10 @@
           <span>⚡ <span id="header-xp">0</span> XP</span>
         </div>
 
-        <button id="btn-open-auth" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+        <button id="btn-open-auth" type="button" title="Đăng nhập / Đăng xuất / Đổi tài khoản" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
           <i data-lucide="user-check" class="w-4 h-4"></i>
           <span id="header-account-label">Bố (Admin)</span>
+          <i data-lucide="log-out" class="w-3.5 h-3.5 text-indigo-500"></i>
         </button>
 
         <button id="btn-sound-toggle" type="button" title="Bật/Tắt âm thanh" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
@@ -242,11 +243,18 @@
   <!-- AUTH (LOGIN / REGISTER) MODAL -->
   <div id="modal-auth" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-extrabold text-slate-800">🔐 Tài khoản Gia đình</h3>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-800">🔐 Đăng nhập / Đăng xuất</h3>
         <button id="btn-close-auth" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
+      </div>
+      <div id="auth-current-bar" class="mb-3 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Đang đăng nhập</div>
+          <div id="auth-current-name" class="text-xs font-extrabold text-slate-800 truncate">—</div>
+        </div>
+        <button id="btn-do-logout" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">🚪 Đăng xuất</button>
       </div>
 
       <div class="flex bg-slate-100 p-1 rounded-xl mb-4">
@@ -261,11 +269,14 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu</label>
-          <input id="login-password" type="password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Nhập mật khẩu" />
+          <div class="relative">
+            <input id="login-password" type="password" class="w-full rounded-xl border border-slate-300 pl-3 pr-16 py-2 text-sm" placeholder="Nhập mật khẩu" />
+            <button type="button" data-toggle-pw="login-password" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">👁️ Hiện</button>
+          </div>
         </div>
         <button id="btn-do-login" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Đăng nhập</button>
 
-        <div class="pt-2 border-t border-slate-100">
+        <div id="auth-quick-wrap" class="pt-2 border-t border-slate-100">
           <p class="text-[11px] font-bold text-slate-500 mb-2">⚡ Chọn nhanh tài khoản có sẵn trên máy:</p>
           <div id="quick-account-list" class="grid grid-cols-2 gap-2"></div>
         </div>
@@ -282,7 +293,10 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu</label>
-          <input id="reg-password" type="password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Ít nhất 4 ký tự" />
+          <div class="relative">
+            <input id="reg-password" type="password" class="w-full rounded-xl border border-slate-300 pl-3 pr-16 py-2 text-sm" placeholder="Ít nhất 4 ký tự" />
+            <button type="button" data-toggle-pw="reg-password" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">👁️ Hiện</button>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Vai trò</label>
@@ -15688,6 +15702,8 @@ function createDefaultStore() {
       { id: "acc_lop1", username: "conlop1", password: "1234", displayName: "Bé Lớp 1", role: "student", profileId: "lop1" }
     ],
     activeAccountId: "acc_bo",
+    isAuthenticated: false,
+    loggedOut: true,
     profiles: {
       "2014": { name: "Lớp 7 • Lê Ngọc Hân", grade: "2014", familyId: "fam_root", xp: 0, streak: 1, lastStudyDate: "", masteredKnowledge: {}, cardLevels: {}, customCards: {}, customQuizzes: {}, wrongQuizzes: {}, outlines: {}, bestMatch: {}, timoDone: 0, dailyQuests: {}, redemptions: [] },
       "2016": { name: "Lớp 5 • Tây Sơn", grade: "2016", familyId: "fam_root", xp: 0, streak: 1, lastStudyDate: "", masteredKnowledge: {}, cardLevels: {}, customCards: {}, customQuizzes: {}, wrongQuizzes: {}, outlines: {}, bestMatch: {}, timoDone: 0, dailyQuests: {}, redemptions: [] },
@@ -15730,7 +15746,7 @@ function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   } catch (e) {
-    if (typeof showToast === "function") showToast("⚠️ Bộ nhớ trình duyệt sắp đầy! Hãy xóa bớt ảnh cũ đã ôn xong nhé.");
+    if (typeof showToast === "function") showToast("⚠️ Không lưu được dữ liệu! Hãy tắt chế độ Duyệt web Riêng tư (Private) trên Safari hoặc xóa bớt ảnh cũ.");
   }
 }
 
@@ -20815,7 +20831,24 @@ function initEvents() {
   document.getElementById("tab-auth-register").addEventListener("click", () => { document.getElementById("panel-auth-login").classList.add("hidden"); document.getElementById("panel-auth-register").classList.remove("hidden"); document.getElementById("tab-auth-register").className = "flex-1 py-2 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm"; document.getElementById("tab-auth-login").className = "flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600"; });
   document.getElementById("btn-do-login").addEventListener("click", () => {
     const u = document.getElementById("login-username").value.trim().toLowerCase(), p = document.getElementById("login-password").value.trim();
-    const found = store.accounts.find(a => a.username === u && a.password === p);
+    let found = store.accounts.find(a => a.username === u && a.password === p);
+    if (!found && u === "bo" && p === "1234" && !store.accounts.some(a => a.username === "bo")) {
+      const def = createDefaultStore();
+      if (!Array.isArray(store.families)) store.families = [];
+      if (!store.families.some(f => f.id === "fam_root" || f.isRoot)) {
+        store.families.unshift({ id: "fam_root", name: "Gia đình Anh Toàn (Chủ quản)", isRoot: true, status: "approved", createdAt: new Date().toISOString().slice(0, 10) });
+      }
+      if (!store.profiles || typeof store.profiles !== "object") store.profiles = {};
+      Object.keys(def.profiles).forEach(pid => { if (!store.profiles[pid]) store.profiles[pid] = def.profiles[pid]; });
+      def.accounts.forEach(a => {
+        if (!store.accounts.some(x => x.username === a.username)) {
+          store.accounts.push(Object.assign({}, a, { familyId: "fam_root" }));
+        }
+      });
+      if (typeof ensureApprovalSchema === "function") ensureApprovalSchema();
+      found = store.accounts.find(a => a.username === "bo");
+      showToast("👑 Đã khôi phục tài khoản Bố (Admin) — các gia đình bạn bè vẫn được giữ nguyên!");
+    }
     if (!found) { showToast("Sai tên đăng nhập hoặc mật khẩu!"); return; }
     store.activeAccountId = found.id;
     appState.quizSession = null; appState.timoSession = null; appState.ieltsSession = null; appState.matchSession = null;
@@ -20829,7 +20862,7 @@ function initEvents() {
     if (typeof isFamilyApproved === "function" && found.role !== "admin" && !isFamilyApproved(found.familyId)) {
       appState.tab = "parent";
     }
-    saveData(); authModal.classList.add("hidden"); authModal.classList.remove("flex"); showToast(`Đăng nhập thành công: ${found.displayName}`); renderAll();
+    store.isAuthenticated = true; store.loggedOut = false; saveData(); authModal.classList.add("hidden"); authModal.classList.remove("flex"); if (typeof syncAuthModalState === "function") syncAuthModalState(); showToast(`Đăng nhập thành công: ${found.displayName}`); renderAll();
   });
   document.getElementById("btn-do-register").addEventListener("click", () => {
     const displayName = document.getElementById("reg-display").value.trim(), username = document.getElementById("reg-username").value.trim().toLowerCase(), password = document.getElementById("reg-password").value.trim(), role = document.getElementById("reg-role").value;
@@ -21354,6 +21387,110 @@ function decodeUtf8Base64(b64) {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function copyTextSafe(text, toastMsg) {
+  const val = String(text || "");
+  if (!val) return;
+  const done = () => {
+    if (typeof playTone === "function") playTone("correct");
+    if (typeof showToast === "function") showToast(toastMsg || "✅ Đã copy link!");
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(val).then(done).catch(() => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = val;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, val.length);
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        done();
+      } catch (e) {
+        if (typeof showToast === "function") showToast("⚠️ Không copy tự động được — anh chạm giữ vào link để copy nhé.");
+      }
+    });
+    return;
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = val;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, val.length);
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    done();
+  } catch (e) {
+    if (typeof showToast === "function") showToast("⚠️ Không copy tự động được — anh chạm giữ vào link để copy nhé.");
+  }
+}
+
+function _jsonpShorten(endpoint, longUrl, timeoutMs = 4500) {
+  return new Promise((resolve) => {
+    try {
+      const cbName = "__httm_short_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+      let settled = false;
+      const cleanup = (scriptEl) => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+      };
+      const script = document.createElement("script");
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup(script);
+        resolve(null);
+      }, timeoutMs);
+      window[cbName] = (data) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cleanup(script);
+        resolve(data && data.shorturl ? String(data.shorturl) : null);
+      };
+      script.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cleanup(script);
+        resolve(null);
+      };
+      script.src = `${endpoint}?format=json&url=${encodeURIComponent(longUrl)}&callback=${cbName}`;
+      document.head.appendChild(script);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function shortenInviteUrl(longUrl) {
+  if (!longUrl || !/^https?:\/\//i.test(longUrl)) return longUrl;
+  const s1 = await _jsonpShorten("https://is.gd/create.php", longUrl, 4500);
+  if (s1) return s1;
+  const s2 = await _jsonpShorten("https://v.gd/create.php", longUrl, 4500);
+  if (s2) return s2;
+  return longUrl;
+}
+
+function triggerAutoShortenInvite(infoObj) {
+  if (!infoObj || !infoObj.link) return;
+  infoObj.shortening = true;
+  shortenInviteUrl(infoObj.link).then((shortUrl) => {
+    infoObj.shortening = false;
+    if (shortUrl && shortUrl !== infoObj.link) {
+      infoObj.shortLink = shortUrl;
+      if (infoObj.zaloMsg) infoObj.zaloMsg = infoObj.zaloMsg.split(infoObj.link).join(shortUrl);
+    }
+    if (typeof renderParent === "function") renderParent();
+  });
 }
 
 function buildFamilyInviteLink(familyId) {
@@ -23213,10 +23350,31 @@ processInviteHash = function() {
     const loginAcc = (payload.loginAccountId && payload.accounts.find(a => a.id === payload.loginAccountId))
       || payload.accounts.find(a => a.role === "parent")
       || payload.accounts[0];
-    store.families = [approvedFam];
-    store.accounts = payload.accounts;
-    store.profiles = newProfiles;
-    store.activeAccountId = loginAcc.id;
+    const _isAdminDevice = (store.accounts || []).some(a => a.role === "admin")
+      && (store.families || []).some(f => f.isRoot || f.id === "fam_root");
+    if (_isAdminDevice) {
+      // Admin đang mở thử Link Mời ngay trên máy chủ quản: KHÔNG XÓA dữ liệu Admin & các gia đình khác!
+      if (!Array.isArray(store.families)) store.families = [];
+      const _fIdx = store.families.findIndex(f => f.id === fid);
+      if (_fIdx >= 0) store.families[_fIdx] = Object.assign(store.families[_fIdx], approvedFam);
+      else store.families.push(approvedFam);
+      if (!Array.isArray(store.accounts)) store.accounts = [];
+      payload.accounts.forEach(acc => {
+        const _aIdx = store.accounts.findIndex(a => a.id === acc.id || a.username === acc.username);
+        if (_aIdx >= 0) store.accounts[_aIdx] = Object.assign(store.accounts[_aIdx], acc, { familyId: fid });
+        else store.accounts.push(Object.assign({}, acc, { familyId: fid }));
+      });
+      if (!store.profiles || typeof store.profiles !== "object") store.profiles = {};
+      Object.keys(newProfiles).forEach(pid => {
+        store.profiles[pid] = newProfiles[pid];
+      });
+      store.activeAccountId = loginAcc.id;
+    } else {
+      store.families = [approvedFam];
+      store.accounts = payload.accounts;
+      store.profiles = newProfiles;
+      store.activeAccountId = loginAcc.id;
+    }
     if (payload.cloudSync && payload.cloudSync.firebaseUrl) {
       store.cloudSync = Object.assign({ lastSyncAt: "" }, payload.cloudSync);
     }
@@ -23225,10 +23383,18 @@ processInviteHash = function() {
       appState.profile = firstPid;
       appState.subjectId = CURRICULUM[getProfileGrade(firstPid)].subjects[0].id;
     }
+    store.isAuthenticated = true;
+    store.loggedOut = false;
     saveData();
     try { history.replaceState(null, "", window.location.href.split("#")[0]); } catch (e) {}
     setTimeout(() => {
-      if (typeof showToast === "function") showToast(`🎉 Chào mừng ${loginAcc.displayName} (${approvedFam.name})! Không gian riêng đã được kích hoạt.`);
+      if (typeof showToast === "function") {
+        if (_isAdminDevice) {
+          showToast(`👀 Đang xem thử ${approvedFam.name} — dữ liệu Admin của anh vẫn được giữ nguyên!`);
+        } else {
+          showToast(`🎉 Chào mừng ${loginAcc.displayName} (${approvedFam.name})! Không gian riêng đã được kích hoạt.`);
+        }
+      }
     }, 300);
     return true;
   } catch (e) {
@@ -23300,7 +23466,10 @@ function bindSafeFamilyRegister() {
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu (≥4 ký tự)</label>
-        <input id="reg-password" type="password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="••••" />
+        <div class="relative">
+          <input id="reg-password" type="password" class="w-full rounded-xl border border-slate-300 pl-3 pr-14 py-2 text-sm" placeholder="••••" />
+          <button type="button" data-toggle-pw="reg-password" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-1 rounded-lg text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">👁️ Hiện</button>
+        </div>
       </div>
     </div>
     <button id="btn-do-register-family" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">📝 Gửi đăng ký (Chờ Admin xác nhận)</button>
@@ -23323,7 +23492,10 @@ function bindSafeFamilyRegister() {
     const newAcc = { id: "acc_p_" + Date.now(), username, password, displayName, role: "parent", familyId: fid };
     store.accounts.push(newAcc);
     store.activeAccountId = newAcc.id;
+    store.isAuthenticated = true;
+    store.loggedOut = false;
     saveData();
+    if (typeof syncAuthModalState === "function") syncAuthModalState();
     document.getElementById("modal-auth").classList.add("hidden");
     document.getElementById("modal-auth").classList.remove("flex");
     appState.tab = "parent";
@@ -23604,15 +23776,25 @@ renderParent = function() {
         </div>
 
         ${appState.lastInviteInfo ? `
-          <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-300 space-y-2.5">
+          <div class="bg-emerald-50 rounded-2xl p-4 border-2 border-emerald-300 space-y-2.5">
             <div class="flex items-center justify-between flex-wrap gap-2">
-              <div class="text-xs font-extrabold text-emerald-900">✅ Link Kích Hoạt Riêng cho ${escapeHtml(appState.lastInviteInfo.familyName)}!</div>
+              <div class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5 flex-wrap">
+                <span>✅ Link Mời cho ${escapeHtml(appState.lastInviteInfo.familyName)}</span>
+                ${appState.lastInviteInfo.shortening
+                  ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">⏳ Đang rút gọn link...</span>'
+                  : (appState.lastInviteInfo.shortLink
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">⚡ Đã rút gọn sẵn</span>'
+                    : '')}
+              </div>
               <div class="flex gap-2">
-                <button id="btn-copy-inv-link" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">📋 Copy Link</button>
+                <button id="btn-copy-inv-link" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">📋 Copy Link Mời</button>
                 <button id="btn-copy-inv-zalo" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">💬 Copy Tin nhắn Zalo</button>
               </div>
             </div>
-            <input type="text" readonly value="${escapeHtml(appState.lastInviteInfo.link)}" class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-[11px] font-mono text-slate-600" />
+            <button id="btn-tap-inv-link" type="button" class="w-full text-left flex items-center justify-between gap-2 rounded-xl border-2 border-dashed border-emerald-400 bg-white hover:bg-emerald-50/60 px-3.5 py-2.5 transition active:scale-[0.99]">
+              <span class="text-xs font-mono font-bold text-emerald-800 truncate">${escapeHtml(appState.lastInviteInfo.shortLink || appState.lastInviteInfo.link)}</span>
+              <span class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">👆 Ấn để copy</span>
+            </button>
             <div class="text-[11px] text-emerald-800 whitespace-pre-line bg-white/80 rounded-xl p-2.5 border border-emerald-100">${escapeHtml(appState.lastInviteInfo.zaloMsg)}</div>
           </div>
         ` : ""}
@@ -23715,15 +23897,25 @@ renderParent = function() {
     ` : ""}
 
     ${appState.lastMemberLinkInfo ? `
-      <div class="bg-sky-50 rounded-2xl p-4 border border-sky-300 space-y-2">
+      <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-300 space-y-2">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="text-xs font-extrabold text-sky-950">🔗 Link mở nhanh trên điện thoại/iPad khác cho: ${escapeHtml(appState.lastMemberLinkInfo.name)}</div>
+          <div class="text-xs font-extrabold text-sky-950 flex items-center gap-1.5 flex-wrap">
+            <span>🔗 Link máy khác cho: ${escapeHtml(appState.lastMemberLinkInfo.name)}</span>
+            ${appState.lastMemberLinkInfo.shortening
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">⏳ Đang rút gọn...</span>'
+              : (appState.lastMemberLinkInfo.shortLink
+                ? '<span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px]">⚡ Đã rút gọn</span>'
+                : '')}
+          </div>
           <div class="flex gap-2">
-            <button id="btn-copy-member-link" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">📋 Copy Link gửi Zalo</button>
+            <button id="btn-copy-member-link" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">📋 Copy Link</button>
             <button id="btn-close-member-link" type="button" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-600 text-xs font-bold">Đóng</button>
           </div>
         </div>
-        <input type="text" readonly value="${escapeHtml(appState.lastMemberLinkInfo.link)}" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-[11px] font-mono text-slate-600" />
+        <button id="btn-tap-member-link" type="button" class="w-full text-left flex items-center justify-between gap-2 rounded-xl border-2 border-dashed border-sky-400 bg-white hover:bg-sky-50/60 px-3.5 py-2.5 transition active:scale-[0.99]">
+          <span class="text-xs font-mono font-bold text-sky-800 truncate">${escapeHtml(appState.lastMemberLinkInfo.shortLink || appState.lastMemberLinkInfo.link)}</span>
+          <span class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-extrabold">👆 Ấn để copy</span>
+        </button>
       </div>
     ` : ""}
 
@@ -23856,16 +24048,20 @@ renderParent = function() {
       const acc = store.accounts.find(a => a.id === btn.dataset.memberLink);
       if (!acc) return;
       const link = buildMemberDeviceLink(acc.id);
-      appState.lastMemberLinkInfo = { name: acc.displayName + " (" + acc.username + ")", link };
+      appState.lastMemberLinkInfo = { name: acc.displayName + " (" + acc.username + ")", link, shortLink: "", shortening: true };
+      triggerAutoShortenInvite(appState.lastMemberLinkInfo);
       renderParent();
     }));
   }
 
+  const doCopyMemberLink = () => {
+    if (!appState.lastMemberLinkInfo) return;
+    copyTextSafe(appState.lastMemberLinkInfo.shortLink || appState.lastMemberLinkInfo.link, "✅ Đã copy Link đăng nhập rút gọn!");
+  };
   const copyMemBtn = document.getElementById("btn-copy-member-link");
-  if (copyMemBtn && appState.lastMemberLinkInfo) copyMemBtn.addEventListener("click", () => {
-    navigator.clipboard?.writeText(appState.lastMemberLinkInfo.link);
-    showToast("📋 Đã copy Link đăng nhập cho thiết bị khác!");
-  });
+  if (copyMemBtn && appState.lastMemberLinkInfo) copyMemBtn.addEventListener("click", doCopyMemberLink);
+  const tapMemBtn = document.getElementById("btn-tap-member-link");
+  if (tapMemBtn && appState.lastMemberLinkInfo) tapMemBtn.addEventListener("click", doCopyMemberLink);
   const closeMemBtn = document.getElementById("btn-close-member-link");
   if (closeMemBtn) closeMemBtn.addEventListener("click", () => { appState.lastMemberLinkInfo = null; renderParent(); });
 
@@ -23901,16 +24097,23 @@ renderParent = function() {
       saveData();
       const link = buildFamilyInviteLink(fid);
       const zaloMsg = `🎓 Mời ${famName} dùng App Học Tập Thông Minh (đã được Admin xác nhận riêng):\n👉 Link riêng của gia đình bạn: ${link}\n🔐 Phụ huynh: ${parentUser} / MK: ${parentPass}\n${kidLine}`;
-      appState.lastInviteInfo = { familyId: fid, familyName: famName, link, zaloMsg };
+      appState.lastInviteInfo = { familyId: fid, familyName: famName, link, shortLink: "", shortening: true, zaloMsg };
+      triggerAutoShortenInvite(appState.lastInviteInfo);
       playTone("correct");
-      showToast(`🎉 Đã xác nhận & tạo Link Mời cho "${famName}"!`);
+      showToast(`🎉 Đã tạo & đang rút gọn Link Mời cho "${famName}"!`);
       renderAll();
     });
 
+    const doCopyInvLink = () => {
+      if (!appState.lastInviteInfo) return;
+      copyTextSafe(appState.lastInviteInfo.shortLink || appState.lastInviteInfo.link, "✅ Đã copy Link Mời rút gọn!");
+    };
     const copyLinkBtn = document.getElementById("btn-copy-inv-link");
-    if (copyLinkBtn && appState.lastInviteInfo) copyLinkBtn.addEventListener("click", () => { navigator.clipboard?.writeText(appState.lastInviteInfo.link); showToast("📋 Đã copy Link Mời!"); });
+    if (copyLinkBtn && appState.lastInviteInfo) copyLinkBtn.addEventListener("click", doCopyInvLink);
+    const tapInvBtn = document.getElementById("btn-tap-inv-link");
+    if (tapInvBtn && appState.lastInviteInfo) tapInvBtn.addEventListener("click", doCopyInvLink);
     const copyZaloBtn = document.getElementById("btn-copy-inv-zalo");
-    if (copyZaloBtn && appState.lastInviteInfo) copyZaloBtn.addEventListener("click", () => { navigator.clipboard?.writeText(appState.lastInviteInfo.zaloMsg); showToast("💬 Đã copy tin nhắn mời Zalo!"); });
+    if (copyZaloBtn && appState.lastInviteInfo) copyZaloBtn.addEventListener("click", () => copyTextSafe(appState.lastInviteInfo.zaloMsg, "💬 Đã copy tin nhắn mời Zalo kèm link rút gọn!"));
 
     container.querySelectorAll("[data-toggle-fam-status]").forEach(btn => btn.addEventListener("click", () => {
       const f = getFamilyById(btn.dataset.toggleFamStatus);
@@ -23927,7 +24130,8 @@ renderParent = function() {
       const pAcc = store.accounts.find(a => a.familyId === fid && a.role === "parent");
       const link = buildFamilyInviteLink(fid);
       const zaloMsg = `🎓 Link kích hoạt App Học Tập Thông Minh của ${fam.name}:\n👉 ${link}\n🔐 Phụ huynh: ${pAcc ? pAcc.username + " / MK: " + pAcc.password : ""}`;
-      appState.lastInviteInfo = { familyId: fid, familyName: fam.name, link, zaloMsg };
+      appState.lastInviteInfo = { familyId: fid, familyName: fam.name, link, shortLink: "", shortening: true, zaloMsg };
+      triggerAutoShortenInvite(appState.lastInviteInfo);
       renderParent();
     }));
 
@@ -25693,7 +25897,143 @@ if (typeof renderExtraReviewHub === "function") {
   };
 }
 
-window.addEventListener("DOMContentLoaded", () => { processInviteHash(); initEvents(); bindSafeFamilyRegister(); updatePomoUI(); renderAll(); });
+
+// ==================== LOGIN / LOGOUT FLOW (CLEAN & PERSISTENT) ====================
+function isAppLockedOut() {
+  return !store.isAuthenticated || !!store.loggedOut;
+}
+
+function syncAuthModalState() {
+  const bar = document.getElementById("auth-current-bar");
+  const nameEl = document.getElementById("auth-current-name");
+  const closeBtn = document.getElementById("btn-close-auth");
+  const quickWrap = document.getElementById("auth-quick-wrap");
+  const modal = document.getElementById("modal-auth");
+  const headerEl = document.querySelector("header");
+  const mainEl = document.querySelector("main");
+  const acc = getActiveAccount();
+  const locked = isAppLockedOut();
+
+  if (locked) {
+    if (bar) bar.classList.add("hidden");
+    if (closeBtn) closeBtn.classList.add("hidden");
+    if (quickWrap) quickWrap.classList.add("hidden");
+    if (modal) {
+      modal.classList.remove("hidden", "bg-slate-900/50");
+      modal.classList.add("flex", "bg-slate-900/95");
+    }
+    if (headerEl) headerEl.classList.add("pointer-events-none", "select-none", "opacity-15");
+    if (mainEl) mainEl.classList.add("pointer-events-none", "select-none", "opacity-15");
+  } else {
+    if (bar) bar.classList.remove("hidden");
+    if (closeBtn) closeBtn.classList.remove("hidden");
+    if (quickWrap) quickWrap.classList.remove("hidden");
+    if (modal) {
+      modal.classList.remove("bg-slate-900/95");
+      modal.classList.add("bg-slate-900/50");
+    }
+    if (headerEl) headerEl.classList.remove("pointer-events-none", "select-none", "opacity-15");
+    if (mainEl) mainEl.classList.remove("pointer-events-none", "select-none", "opacity-15");
+    if (nameEl && acc) nameEl.textContent = `${acc.displayName} (${acc.username})`;
+  }
+}
+
+function performLogout() {
+  store.isAuthenticated = false;
+  store.loggedOut = true;
+  saveData();
+  const uIn = document.getElementById("login-username");
+  const pIn = document.getElementById("login-password");
+  if (uIn) uIn.value = "";
+  if (pIn) pIn.value = "";
+  const tabLogin = document.getElementById("tab-auth-login");
+  if (tabLogin) tabLogin.click();
+  renderQuickAccountList();
+  syncAuthModalState();
+  if (typeof showToast === "function") showToast("🚪 Đã đăng xuất! Vui lòng đăng nhập lại để sử dụng.");
+}
+
+function initLogoutFlow() {
+  // Delegated Show/Hide password toggle for all password fields
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("[data-toggle-pw]") : null;
+    if (!btn) return;
+    const input = document.getElementById(btn.getAttribute("data-toggle-pw"));
+    if (!input) return;
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.textContent = isHidden ? "🙈 Ẩn" : "👁️ Hiện";
+  });
+  const logoutBtn = document.getElementById("btn-do-logout");
+  if (logoutBtn) logoutBtn.addEventListener("click", performLogout);
+
+  const openAuthBtn = document.getElementById("btn-open-auth");
+  if (openAuthBtn) openAuthBtn.addEventListener("click", syncAuthModalState);
+
+  // Clear loggedOut flag whenever user logs in, registers, or switches account
+  const clearLoggedOutOnAuth = () => {
+    if (store.loggedOut) {
+      store.loggedOut = false;
+      saveData();
+      syncAuthModalState();
+    }
+  };
+  const loginBtn = document.getElementById("btn-do-login");
+  if (loginBtn) {
+    loginBtn.addEventListener("click", () => {
+      const modal = document.getElementById("modal-auth");
+      if (modal && modal.classList.contains("hidden")) clearLoggedOutOnAuth();
+    });
+  }
+  const quickList = document.getElementById("quick-account-list");
+  if (quickList) {
+    quickList.addEventListener("click", () => {
+      setTimeout(() => {
+        const modal = document.getElementById("modal-auth");
+        if (modal && modal.classList.contains("hidden")) clearLoggedOutOnAuth();
+      }, 0);
+    });
+  }
+  const regPanel = document.getElementById("panel-auth-register");
+  if (regPanel) {
+    regPanel.addEventListener("click", (e) => {
+      if (e.target && e.target.closest("button")) {
+        setTimeout(() => {
+          const modal = document.getElementById("modal-auth");
+          if (modal && modal.classList.contains("hidden")) clearLoggedOutOnAuth();
+        }, 0);
+      }
+    });
+  }
+
+  // Also inject a clear "🚪 Đăng xuất" button in Góc Bố Mẹ banner
+  if (typeof renderParent === "function") {
+    const _prevRenderParentLogout = renderParent;
+    renderParent = function() {
+      _prevRenderParentLogout();
+      const container = document.getElementById("view-parent");
+      if (!container) return;
+      const anchor = container.querySelector("#btn-change-my-pass") || container.querySelector("#btn-export-json");
+      if (anchor && !container.querySelector("#btn-parent-logout")) {
+        const lBtn = document.createElement("button");
+        lBtn.id = "btn-parent-logout";
+        lBtn.type = "button";
+        lBtn.className = "px-3 py-2 rounded-xl bg-rose-500/90 hover:bg-rose-600 text-white text-xs font-extrabold";
+        lBtn.textContent = "🚪 Đăng xuất";
+        lBtn.addEventListener("click", performLogout);
+        anchor.parentElement.appendChild(lBtn);
+      }
+    };
+  }
+
+  // Strict Login Gate on startup: if not authenticated or logged out, lock app until valid login
+  syncAuthModalState();
+  if (isAppLockedOut()) {
+    renderQuickAccountList();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => { processInviteHash(); initEvents(); bindSafeFamilyRegister(); initLogoutFlow(); updatePomoUI(); renderAll(); });
 </script>
 </body>
 </html>
