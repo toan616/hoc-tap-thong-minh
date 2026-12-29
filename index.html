@@ -16359,6 +16359,20 @@ function renderTimo() {
           </div>
         </div>
 
+        <!-- CHÚ THÍCH THƯỞNG XP TIMO CHO CON -->
+        <div class="rounded-2xl p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs text-amber-950">
+            <span class="font-extrabold">⚡ Luật thưởng XP Ôn thi TIMO:</span>
+            Làm đúng từ <b>80%</b> trở lên mới được cộng XP!
+            <span class="text-rose-700 font-bold">(Dưới 80% = 0 XP — con đọc kỹ đề nhé!)</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0 text-[11px] font-extrabold">
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +30 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +50 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +80 XP 🏆</span>
+          </div>
+        </div>
+
         <!-- 5 OFFICIAL TIMO TOPICS STRIP -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           ${TIMO_AREAS.map(a => `
@@ -17541,6 +17555,20 @@ function renderQuiz() {
           <div class="shrink-0 px-3 py-2 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
             <div class="text-[11px] font-bold text-indigo-600 uppercase">Tiến độ 500 đề</div>
             <div class="text-lg font-extrabold text-indigo-800">${doneCount} / 500</div>
+          </div>
+        </div>
+
+        <!-- CHÚ THÍCH THƯỞNG XP TRẮC NGHIỆM CHO CON -->
+        <div class="rounded-2xl p-3.5 bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs text-indigo-950">
+            <span class="font-extrabold">⚡ Luật thưởng XP Trắc nghiệm &amp; Đảo đề:</span>
+            Làm đúng từ <b>80%</b> trở lên mới được cộng XP!
+            <span class="text-rose-700 font-bold">(Dưới 80% = 0 XP — cố gắng làm thật cẩn thận nhé!)</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0 text-[11px] font-extrabold">
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-700">80–89%: +15 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-sky-300 text-sky-700">90–99%: +25 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white">100%: +40 XP 🏆</span>
           </div>
         </div>
 
@@ -19162,7 +19190,33 @@ function renderRewards() {
       ` : ""}
     </div>
 
-        <!-- XP REWARD SHOP -->
+        <!-- CHÚ THÍCH THƯỞNG XP LÀM ĐỀ TIMO & TRẮC NGHIỆM -->
+    <div class="bg-white rounded-3xl p-5 border border-indigo-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="text-base sm:text-lg font-extrabold text-indigo-950">💡 Chú thích thưởng XP khi làm đề (Cần đúng từ 80% trở lên!)</h3>
+        <span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-extrabold">Dưới 80% = 0 XP</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-200 space-y-1.5">
+          <div class="font-extrabold text-sm text-amber-950">🏆 Ôn thi TIMO (Khó hơn — thưởng cao hơn)</div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +30 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +50 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +80 XP</span>
+          </div>
+        </div>
+        <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+          <div class="font-extrabold text-sm text-indigo-950">📝 Trắc nghiệm &amp; Đảo đề SGK</div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-indigo-700">80–89%: +15 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-sky-300 text-sky-700">90–99%: +25 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white">100%: +40 XP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- XP REWARD SHOP -->
     <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
