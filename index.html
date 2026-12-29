@@ -15711,10 +15711,10 @@ function createDefaultStore() {
       "lop1": { name: "Lớp 1 • Tiểu học", grade: "lop1", familyId: "fam_root", xp: 0, streak: 1, lastStudyDate: "", masteredKnowledge: {}, cardLevels: {}, customCards: {}, customQuizzes: {}, wrongQuizzes: {}, outlines: {}, bestMatch: {}, timoDone: 0, dailyQuests: {}, redemptions: [] }
     },
     rewardsCatalog: [
-      { id: "rw_1", title: "🍦 Chọn 1 món ăn vặt / trà sữa yêu thích", cost: 150, desc: "Đổi lấy món ngon sau giờ học" },
-      { id: "rw_2", title: "🎮 30 phút chơi game / xem hoạt hình", cost: 300, desc: "Thư giãn sau khi xong bài tập" },
-      { id: "rw_3", title: "⚽ Đi đá bóng / đạp xe công viên cùng Bố", cost: 500, desc: "Buổi cuối tuần siêu vui" },
-      { id: "rw_4", title: "📚 Mua 1 cuốn truyện tranh / sách khoa học mới", cost: 800, desc: "Con tự chọn cuốn sách con thích" }
+      { id: "rw_tier1", title: "🥉 Quà Hạng Đồng (20k – 100k)", cost: 2000, desc: "Ăn vặt, trà sữa, truyện tranh, đồ dùng học tập (~1 tuần học chăm)" },
+      { id: "rw_tier2", title: "🥈 Quà Hạng Bạc (101k – 500k)", cost: 10000, desc: "Bộ sách, đồ chơi, giày/balo, đi chơi cuối tuần (~1–1,5 tháng học chăm)" },
+      { id: "rw_tier3", title: "🥇 Quà Hạng Vàng (501k – 1.000k)", cost: 22000, desc: "Quà lớn giữa kỳ/cuối kỳ, tai nghe, đồ thể thao xịn (~3 tháng bền bỉ)" },
+      { id: "rw_tier4", title: "👑 Siêu Quà Kim Cương (1.001k – 5.000k)", cost: 65000, desc: "Món quà mơ ước cuối năm học / đạt thành tích xuất sắc (~8–10 tháng)" }
     ],
     geminiApiKey: ""
   };
@@ -15732,6 +15732,7 @@ try {
         if (!pr || typeof pr !== "object") return;
         if (pr.timoDone === undefined) pr.timoDone = 0;
         if (!pr.dailyQuests) pr.dailyQuests = {};
+        if (!pr.weeklyQuests) pr.weeklyQuests = {};
         if (!Array.isArray(pr.redemptions)) pr.redemptions = [];
       });
       if (!Array.isArray(parsed.rewardsCatalog)) parsed.rewardsCatalog = def.rewardsCatalog;
@@ -16631,7 +16632,7 @@ function renderTimo() {
     let rightCnt = 0;
     sess.items.forEach((it, i) => { if (isTimoAnswerCorrect(it, sess.answers[i], sess.format)) rightCnt++; });
     u.timoDone = (u.timoDone || 0) + 1;
-    addXP(rightCnt * 5 + 20); trackDailyQuest("quiz", 1);
+    addXP(rightCnt * 5 + 20); trackDailyQuest("math", sess.items.length || 1);
     saveData();
     if (rightCnt / sess.items.length >= 0.6) { playTone("win"); fireConfetti(); }
     renderTimo();
@@ -16763,7 +16764,7 @@ function renderFlashcards() {
             🟡 Hơi nhớ<div class="text-[11px] font-medium opacity-80">Ôn lại sau</div>
           </button>
           <button data-rate="3" type="button" class="fc-rate py-3 px-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs sm:text-sm transition">
-            🟢 Đã thuộc<div class="text-[11px] font-medium opacity-80">+15 XP</div>
+            🟢 Đã thuộc<div class="text-[11px] font-medium opacity-80">Đã ghi nhớ</div>
           </button>
         </div>
 
@@ -16813,7 +16814,7 @@ function renderFlashcards() {
     container.querySelectorAll(".fc-rate").forEach(b => {
       b.addEventListener("click", () => {
         const rate = Number(b.dataset.rate); u.cardLevels[card.id] = rate; saveData();
-        if (rate === 3) { playTone("correct"); addXP(15); showToast("Xuất sắc! +15 XP 🌟"); } else { playTone("flip"); }
+        if (rate === 3) { playTone("correct"); showToast("Đã đánh dấu thuộc thẻ này! ✅"); } else { playTone("flip"); }
         appState.fcFlipped = false; appState.fcIndex = (appState.fcIndex + 1) % Math.max(1, deck.length); renderFlashcards();
       });
     });
@@ -17806,7 +17807,7 @@ function renderQuiz() {
       dm[sess.examNo] = Math.max(dm[sess.examNo] || 0, s10);
     }
     if (appState.quizMode === "exam") addXP(rightCnt * 10);
-    trackDailyQuest("quiz", 1);
+    const _qKey = mapSubjectToQuestKey(sub.id); if (_qKey) trackDailyQuest(_qKey, sess.items.length || 1);
     saveData();
     if (rightCnt / sess.items.length >= 0.7) { playTone("win"); fireConfetti(); }
     renderQuiz();
@@ -18627,11 +18628,42 @@ function togglePomo() {
 
 
 // ==================== DAILY QUESTS & XP REWARD SHOP ====================
-const DAILY_QUEST_DEFS = [
-  { key: "know", icon: "📖", title: "Thuộc 2 mục Bảng kiến thức mới", target: 2, reward: 40 },
-  { key: "quiz", icon: "🏆", title: "Hoàn thành 1 bài Trắc nghiệm hoặc Đề TIMO", target: 1, reward: 60 },
-  { key: "eng",  icon: "🎙️", title: "Luyện 5 lượt Nghe – Phát âm – Đàm thoại Anh AI", target: 5, reward: 50 }
-];
+function mapSubjectToQuestKey(subId) {
+  const id = String(subId || "").toLowerCase();
+  if (id.startsWith("toan")) return "math";
+  if (id.startsWith("van") || id.startsWith("tv") || id.startsWith("tiengviet")) return "lit";
+  if (id.startsWith("anh")) return "eng";
+  if (id.startsWith("khtn")) return "sci";
+  return null;
+}
+
+function getDailyQuestDefsForGrade(grade) {
+  const isGrade7 = grade === "2014";
+  const litLabel = isGrade7 ? "Ngữ văn 7" : "Tiếng Việt (Văn)";
+  const list = [
+    { key: "math", icon: "📐", title: `Toán: Làm 10 câu (Trắc nghiệm / TIMO / Kiến thức)`, target: 10, reward: 50 },
+    { key: "lit",  icon: "📖", title: `${litLabel}: Làm 10 câu (Trắc nghiệm / Kiến thức)`, target: 10, reward: 50 },
+    { key: "eng",  icon: "🌍", title: `Tiếng Anh: Làm 10 câu (Trắc nghiệm / Anh AI${isGrade7 ? " / IELTS" : ""})`, target: 10, reward: 50 }
+  ];
+  if (isGrade7) {
+    list.push({ key: "sci", icon: "🔬", title: "Khoa học tự nhiên 7: Làm 10 câu (Trắc nghiệm / Kiến thức)", target: 10, reward: 50 });
+  }
+  return list;
+}
+
+function getWeeklyQuestDefsForGrade(grade) {
+  const isGrade7 = grade === "2014";
+  const litLabel = isGrade7 ? "Ngữ văn 7" : "Tiếng Việt (Văn)";
+  const list = [
+    { key: "math", icon: "📐", title: `Toán (Tuần): Hoàn thành 60 câu Toán / TIMO`, target: 60, reward: 150 },
+    { key: "lit",  icon: "📖", title: `${litLabel} (Tuần): Hoàn thành 60 câu`, target: 60, reward: 150 },
+    { key: "eng",  icon: "🌍", title: `Tiếng Anh (Tuần): Hoàn thành 60 câu / lượt Anh AI`, target: 60, reward: 150 }
+  ];
+  if (isGrade7) {
+    list.push({ key: "sci", icon: "🔬", title: "KHTN 7 (Tuần): Hoàn thành 60 câu Khoa học tự nhiên", target: 60, reward: 150 });
+  }
+  return list;
+}
 
 function getTodayKey() { return new Date().toISOString().slice(0, 10); }
 
@@ -18639,17 +18671,135 @@ function getTodayQuestState() {
   const u = store.profiles[appState.profile];
   const today = getTodayKey();
   if (!u.dailyQuests) u.dailyQuests = {};
-  if (!u.dailyQuests[today]) u.dailyQuests[today] = { know: 0, quiz: 0, eng: 0, claimed: {} };
+  if (!u.dailyQuests[today]) u.dailyQuests[today] = { math: 0, lit: 0, eng: 0, sci: 0, claimed: {} };
   return u.dailyQuests[today];
 }
 
+function getWeeklyQuestState() {
+  const u = store.profiles[appState.profile];
+  const wk = getWeekKey();
+  if (!u.weeklyQuests) u.weeklyQuests = {};
+  if (!u.weeklyQuests[wk]) u.weeklyQuests[wk] = { math: 0, lit: 0, eng: 0, sci: 0, activeDays: [], claimed: {} };
+  const wq = u.weeklyQuests[wk];
+  if (!Array.isArray(wq.activeDays)) wq.activeDays = [];
+  if (!wq.claimed) wq.claimed = {};
+  return wq;
+}
+
 function trackDailyQuest(key, delta = 1) {
+  let targetKey = key;
+  if (key === "know" || key === "quiz") {
+    targetKey = mapSubjectToQuestKey(appState.subjectId);
+  }
+  if (!targetKey) return;
   const qs = getTodayQuestState();
-  qs[key] = (qs[key] || 0) + delta;
+  qs[targetKey] = (qs[targetKey] || 0) + delta;
+  const wq = getWeeklyQuestState();
+  wq[targetKey] = (wq[targetKey] || 0) + delta;
+  const today = getTodayKey();
+  if (!wq.activeDays.includes(today)) {
+    wq.activeDays.push(today);
+  }
   saveData();
 }
 
-const WEEKLY_REWARD_LIMIT = 2;
+// ==================== DAILY CHECK-IN STREAK & MILESTONE XP (EVERY 10 DAYS) ====================
+function getCheckInBaseXP(streakDay) {
+  const tier = Math.floor(Math.max(0, streakDay) / 10);
+  return Math.min(25, 10 + tier * 5); // 1–9: +10, 10–19: +15, 20–29: +20, từ ngày 30 (30, 31+): max +25 XP/ngày
+}
+
+function getCheckInMilestoneBonus(streakDay) {
+  if (streakDay >= 10 && streakDay % 10 === 0) {
+    return Math.min(150, (streakDay / 10) * 50); // 10:+50, 20:+100, từ mốc 30 (30, 40, 50...): max +150 XP
+  }
+  return 0;
+}
+
+function getCheckInMilestoneList(currentStreak) {
+  const maxDay = Math.max(60, Math.ceil((Math.max(0, currentStreak) + 20) / 10) * 10);
+  const icons = ["🎯", "🥉", "🥈", "🥇", "💎", "👑", "🚀", "🌟", "🏆", "🔥"];
+  const list = [];
+  for (let d = 10; d <= maxDay; d += 10) {
+    const idx = Math.min(icons.length - 1, Math.floor(d / 10) - 1);
+    list.push({
+      days: d,
+      bonus: getCheckInMilestoneBonus(d),
+      dailyRate: getCheckInBaseXP(d),
+      badge: `${icons[idx]} Mốc ${d} ngày`
+    });
+  }
+  return list;
+}
+
+function getLocalDateKey(dateObj = new Date()) {
+  const pad = n => String(n).padStart(2, "0");
+  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}`;
+}
+
+function getYesterdayKey(dateObj = new Date()) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() - 1);
+  return getLocalDateKey(d);
+}
+
+function getCheckInState(profileObj, now = new Date()) {
+  if (!profileObj.checkIn || typeof profileObj.checkIn !== "object") {
+    profileObj.checkIn = { streak: 0, lastDate: "", bestStreak: 0, totalDays: 0 };
+  }
+  const ci = profileObj.checkIn;
+  const today = getLocalDateKey(now);
+  const yesterday = getYesterdayKey(now);
+  const checkedToday = ci.lastDate === today;
+  const isBroken = !!ci.lastDate && ci.lastDate !== today && ci.lastDate !== yesterday;
+  const displayStreak = isBroken ? 0 : (ci.streak || 0);
+  const nextStreakDay = checkedToday ? displayStreak : (displayStreak + 1);
+  const nextBaseXP = getCheckInBaseXP(nextStreakDay);
+  const nextBonusXP = getCheckInMilestoneBonus(nextStreakDay);
+  return {
+    checkedToday,
+    displayStreak,
+    bestStreak: ci.bestStreak || 0,
+    totalDays: ci.totalDays || 0,
+    nextStreakDay,
+    nextBaseXP,
+    nextBonusXP,
+    nextTotalXP: nextBaseXP + nextBonusXP
+  };
+}
+
+function performDailyCheckIn(profileObj, now = new Date()) {
+  const today = getLocalDateKey(now);
+  const yesterday = getYesterdayKey(now);
+  if (!profileObj.checkIn || typeof profileObj.checkIn !== "object") {
+    profileObj.checkIn = { streak: 0, lastDate: "", bestStreak: 0, totalDays: 0 };
+  }
+  const ci = profileObj.checkIn;
+  if (ci.lastDate === today) return { ok: false, reason: "already_checked" };
+
+  if (ci.lastDate === yesterday) {
+    ci.streak = (ci.streak || 0) + 1;
+  } else {
+    ci.streak = 1;
+  }
+  ci.lastDate = today;
+  ci.totalDays = (ci.totalDays || 0) + 1;
+  if (ci.streak > (ci.bestStreak || 0)) ci.bestStreak = ci.streak;
+  profileObj.streak = ci.streak;
+
+  const baseXP = getCheckInBaseXP(ci.streak);
+  const bonusXP = getCheckInMilestoneBonus(ci.streak);
+  const totalXP = baseXP + bonusXP;
+  return { ok: true, streak: ci.streak, baseXP, bonusXP, totalXP };
+}
+
+// ==================== SEMESTER EXAM SCORE XP REWARDS (8 / 9 / 10) ====================
+const SEMESTER_SCORE_TIERS = [
+  { key: "8",  label: "Điểm 8 – 8,75", badge: "🥉 Khá Giỏi", xp: 500,  note: "Nỗ lực rất tốt — tiếp tục bứt phá lên 9–10 nhé!" },
+  { key: "9",  label: "Điểm 9 – 9,75", badge: "🥈 Giỏi Xuất Sắc", xp: 900,  note: "Tuyệt vời! Chỉ cách điểm tuyệt đối một chút xíu!" },
+  { key: "10", label: "Điểm 10 tròn",  badge: "🏆 Tuyệt Đối", xp: 1500, note: "Đỉnh cao! Phần thưởng lớn nhất cho bài thi hoàn hảo!" }
+];
+
+const WEEKLY_REWARD_LIMIT = 4;
 function getWeekStartDate(dateObj = new Date()) {
   const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
   const day = d.getDay();
@@ -18683,11 +18833,17 @@ function getWeeklyRedemptionsCount(profileObj, now = new Date()) {
 
 function getDefaultRewardsTemplate() {
   return [
-    { id: "rw_1", title: "🍦 Chọn 1 món ăn vặt / trà sữa yêu thích", cost: 150, desc: "Đổi lấy món ngon sau giờ học" },
-    { id: "rw_2", title: "🎮 30 phút chơi game / xem hoạt hình", cost: 300, desc: "Thư giãn sau khi xong bài tập" },
-    { id: "rw_3", title: "⚽ Đi đá bóng / đạp xe công viên cùng Bố", cost: 500, desc: "Buổi cuối tuần siêu vui" },
-    { id: "rw_4", title: "📚 Mua 1 cuốn truyện tranh / sách khoa học mới", cost: 800, desc: "Con tự chọn cuốn sách con thích" }
+    { id: "rw_tier1", title: "🥉 Quà Hạng Đồng (20k – 100k)", cost: 2000, desc: "Ăn vặt, trà sữa, truyện tranh, đồ dùng học tập (~1 tuần học chăm)" },
+    { id: "rw_tier2", title: "🥈 Quà Hạng Bạc (101k – 500k)", cost: 10000, desc: "Bộ sách, đồ chơi, giày/balo, đi chơi cuối tuần (~1–1,5 tháng học chăm)" },
+    { id: "rw_tier3", title: "🥇 Quà Hạng Vàng (501k – 1.000k)", cost: 22000, desc: "Quà lớn giữa kỳ/cuối kỳ, tai nghe, đồ thể thao xịn (~3 tháng bền bỉ)" },
+    { id: "rw_tier4", title: "👑 Siêu Quà Kim Cương (1.001k – 5.000k)", cost: 65000, desc: "Món quà mơ ước cuối năm học / đạt thành tích xuất sắc (~8–10 tháng)" }
   ];
+}
+
+function isLegacyDefaultRewards(list) {
+  if (!Array.isArray(list) || list.length !== 4) return false;
+  const costs = list.map(x => Number(x && x.cost)).join(",");
+  return costs === "150,300,500,800";
 }
 
 function getFamilyRewardsCatalog(familyId) {
@@ -18704,6 +18860,13 @@ function getFamilyRewardsCatalog(familyId) {
         id: "rw_" + fid + "_" + (idx + 1)
       }));
     }
+  }
+  if (isLegacyDefaultRewards(store.familyRewards[fid])) {
+    store.familyRewards[fid] = getDefaultRewardsTemplate().map((x, idx) => ({
+      ...x,
+      id: fid === "fam_root" ? x.id : ("rw_" + fid + "_" + (idx + 1))
+    }));
+    if (fid === "fam_root") store.rewardsCatalog = store.familyRewards[fid];
   }
   return store.familyRewards[fid];
 }
@@ -18723,6 +18886,14 @@ function renderRewards() {
   const container = document.getElementById("view-rewards");
   const u = store.profiles[appState.profile];
   const qs = getTodayQuestState();
+  const wqs = getWeeklyQuestState();
+  const ciInfo = getCheckInState(u);
+  const curGrade = typeof getProfileGrade === "function" ? getProfileGrade(appState.profile) : (u.grade || "2014");
+  const dailyDefs = getDailyQuestDefsForGrade(curGrade);
+  const weeklyDefs = getWeeklyQuestDefsForGrade(curGrade);
+  const dailyTotalXP = dailyDefs.reduce((s, q) => s + q.reward, 0);
+  const weeklyTotalXP = weeklyDefs.reduce((s, q) => s + q.reward, 0);
+  const questGridCols = dailyDefs.length >= 4 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 md:grid-cols-3";
   const acc = getActiveAccount();
   const targetFamilyId = (u && u.familyId) || (acc && acc.familyId) || "fam_root";
   const targetFamObj = (store.families || []).find(f => f.id === targetFamilyId);
@@ -18740,7 +18911,7 @@ function renderRewards() {
     <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white rounded-3xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 text-xs font-extrabold mb-2">🎁 Hệ thống Tạo Động Lực • ${escapeHtml(u.name)}</span>
-        <h2 class="text-xl sm:text-2xl font-extrabold">Nhiệm Vụ Hằng Ngày & Cửa Hàng Đổi Quà XP</h2>
+        <h2 class="text-xl sm:text-2xl font-extrabold">Nhiệm Vụ Hằng Ngày, Tuần & Cửa Hàng Đổi Quà XP</h2>
         <p class="text-xs sm:text-sm text-indigo-100 mt-1">Học giỏi mỗi ngày để nhận XP, tích lũy đủ điểm là đổi ngay phần thưởng thật từ Bố Mẹ! (Mỗi con tối đa <b>${WEEKLY_REWARD_LIMIT} lần/tuần</b>)</p>
       </div>
       <div class="flex flex-row sm:flex-col gap-2 shrink-0">
@@ -18755,14 +18926,72 @@ function renderRewards() {
       </div>
     </div>
 
+    <!-- DAILY CHECK-IN AT TOP -->
+    <div class="bg-gradient-to-br from-amber-50 via-orange-50/70 to-white rounded-3xl p-5 border-2 border-amber-200 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-lg font-extrabold text-amber-950">📅 Điểm Danh Hằng Ngày</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-xs font-extrabold">🔥 Chuỗi: ${ciInfo.displayStreak} ngày</span>
+            ${ciInfo.bestStreak > 0 ? `<span class="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-700 text-[11px] font-bold">Kỷ lục: ${ciInfo.bestStreak} ngày</span>` : ''}
+          </div>
+          <p class="text-xs text-amber-900/80 mt-1">
+            Thưởng ngày: <b>+10 XP</b> (1–9 ngày) → <b>+15 XP</b> (10–19) → <b>+20 XP</b> (20–29) → <b>+25 XP/ngày</b> (từ ngày 30 trở đi). Cứ mỗi <b>10 ngày</b> thưởng mốc thêm (<b>+50 → +100 → tối đa +150 XP</b>). <b class="text-rose-700">⚠️ Ngắt chuỗi (bỏ lỡ 1 ngày) phải điểm danh lại từ Ngày 1!</b>
+          </p>
+        </div>
+        <div class="shrink-0">
+          ${ciInfo.checkedToday
+            ? `<div class="px-4 py-2.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-extrabold text-center">✅ Đã điểm danh hôm nay (Ngày ${ciInfo.displayStreak})</div>`
+            : `<button id="btn-daily-checkin" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-extrabold shadow-md transition active:scale-95">
+                🎁 Điểm danh Ngày ${ciInfo.nextStreakDay} (+${ciInfo.nextTotalXP} XP${ciInfo.nextBonusXP > 0 ? ' • Có thưởng mốc!' : ''})
+              </button>`
+          }
+        </div>
+      </div>
+
+      <!-- MILESTONE TRACKER: 10 / 20 / 30 / 40 / 50 / 60+ DAYS (EVERY 10 DAYS) -->
+      ${(() => {
+        const mList = getCheckInMilestoneList(ciInfo.displayStreak);
+        const nextM = mList.find(m => m.days > ciInfo.displayStreak) || mList[mList.length - 1];
+        const prevDays = nextM.days - 10;
+        const segPct = Math.min(100, Math.max(0, Math.round(((ciInfo.displayStreak - prevDays) / 10) * 100)));
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900/80 flex-wrap">
+              <span>📋 Bảng mốc thưởng (cứ cách 10 ngày lại tăng thưởng)</span>
+              <span>Mốc kế tiếp: <b>${ciInfo.displayStreak}/${nextM.days} ngày</b> (thưởng +${nextM.bonus} XP)</span>
+            </div>
+            <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all" style="width:${segPct}%"></div>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-1.5 pt-1">
+              ${mList.map(m => {
+                const reached = ciInfo.displayStreak >= m.days;
+                const isNext = m.days === nextM.days;
+                const left = Math.max(0, m.days - ciInfo.displayStreak);
+                return `
+                  <div class="min-w-[118px] shrink-0 rounded-2xl p-2.5 border text-center ${reached ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : isNext ? 'bg-amber-100/60 border-amber-400 text-amber-950 shadow-sm' : 'bg-white border-amber-200/80 text-slate-700'}">
+                    <div class="text-xs font-extrabold">${m.badge}</div>
+                    <div class="text-sm font-extrabold ${reached ? 'text-emerald-600' : 'text-amber-600'} mt-0.5">+${m.bonus} XP</div>
+                    <div class="text-[10px] font-semibold text-slate-500">Mở +${m.dailyRate} XP/ngày</div>
+                    <div class="text-[10px] font-bold mt-1 ${reached ? 'text-emerald-700' : isNext ? 'text-orange-700' : 'text-slate-400'}">${reached ? '✅ Đã đạt' : `Còn ${left} ngày`}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
+    </div>
+
     <!-- DAILY QUESTS -->
     <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3.5">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between flex-wrap gap-2">
         <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">🎯 Nhiệm vụ hôm nay (${getTodayKey()})</h3>
-        <span class="text-xs font-bold text-slate-400">Tự động làm mới mỗi ngày</span>
+        <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">Tự động làm mới mỗi ngày • Tổng +${dailyTotalXP} XP</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        ${DAILY_QUEST_DEFS.map(q => {
+      <div class="grid ${questGridCols} gap-3">
+        ${dailyDefs.map(q => {
           const cur = Math.min(q.target, qs[q.key] || 0);
           const done = cur >= q.target;
           const claimed = !!(qs.claimed && qs.claimed[q.key]);
@@ -18796,7 +19025,115 @@ function renderRewards() {
       </div>
     </div>
 
-    <!-- XP REWARD SHOP -->
+    <!-- WEEKLY QUESTS -->
+    <div class="bg-white rounded-3xl p-5 border-2 border-violet-200 shadow-sm space-y-3.5">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="text-lg font-extrabold text-violet-950 flex items-center gap-2">📅 Nhiệm vụ tuần này (${curWeekLabel})</h3>
+        <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-extrabold">Tự động làm mới mỗi Thứ 2 • Tổng +${weeklyTotalXP.toLocaleString("vi-VN")} XP</span>
+      </div>
+      <div class="grid ${questGridCols} gap-3">
+        ${weeklyDefs.map(q => {
+          const rawVal = wqs[q.key] || 0;
+          const cur = Math.min(q.target, rawVal);
+          const done = cur >= q.target;
+          const claimed = !!(wqs.claimed && wqs.claimed[q.key]);
+          const pct = Math.round((cur / q.target) * 100);
+          return `
+            <div class="rounded-2xl p-4 border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : done ? 'border-violet-300 bg-violet-50/60' : 'border-slate-200 bg-slate-50/60'} flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-xl">${q.icon}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-extrabold">+${q.reward} XP</span>
+                </div>
+                <div class="font-extrabold text-sm text-slate-900">${escapeHtml(q.title)}</div>
+                <div class="mt-2.5 flex justify-between text-xs font-bold text-slate-500 mb-1">
+                  <span>Tiến độ tuần</span><span>${cur}/${q.target}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full ${done ? 'bg-emerald-500' : 'bg-violet-500'} transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div>
+                ${claimed
+                  ? `<div class="w-full py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold text-center">✅ Đã nhận thưởng tuần</div>`
+                  : done
+                    ? `<button type="button" data-claim-wq="${q.key}" class="w-full py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-sm transition">🎁 Nhận ngay +${q.reward} XP</button>`
+                    : `<div class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-xs font-bold text-center">Còn ${q.target - cur} nữa...</div>`
+                }
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+
+    <!-- SEMESTER EXAM SCORE REWARDS GUIDE (FOR KIDS + PARENT QUICK AWARD) -->
+    <div class="bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white rounded-3xl p-5 border-2 border-emerald-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold text-emerald-950 flex items-center gap-2">🎓 Thưởng XP Điểm Thi Học Kỳ (HK1 & HK2)</h3>
+          <p class="text-xs text-emerald-900/80 mt-0.5">
+            📌 <b>Chú thích cho con:</b> Sau mỗi môn thi Học kỳ trên trường, con mang kết quả khoe Bố Mẹ để Bố Mẹ bấm xác nhận cộng ngay XP thưởng vào ví. Đạt càng nhiều điểm 9–10 càng nhanh rinh Quà Hạng Bạc & Hạng Vàng!
+          </p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">Do Bố Mẹ xác nhận</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        ${SEMESTER_SCORE_TIERS.map(t => `
+          <div class="rounded-2xl p-3.5 bg-white border border-emerald-200 shadow-xs text-center space-y-1">
+            <div class="text-xs font-extrabold text-emerald-700">${t.badge}</div>
+            <div class="text-base font-extrabold text-slate-900">${t.label}</div>
+            <div class="text-xl font-extrabold text-amber-600">+${t.xp.toLocaleString("vi-VN")} XP / môn</div>
+            <div class="text-[11px] text-slate-500">${t.note}</div>
+          </div>
+        `).join("")}
+      </div>
+
+      ${isParent ? `
+        <div class="bg-white/90 rounded-2xl p-4 border border-emerald-300 space-y-3">
+          <div class="text-xs font-extrabold text-emerald-950">👨‍👩‍👧 Bố Mẹ thưởng nhanh điểm thi học kỳ cho ${escapeHtml(u.name)}:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="sem-award-term" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50">
+              <option value="Học kỳ 1">📘 Học kỳ 1 (HK1)</option>
+              <option value="Học kỳ 2">📗 Học kỳ 2 (HK2)</option>
+            </select>
+            <input id="sem-award-subject" type="text" placeholder="Tên môn thi (VD: Toán, Văn, Tiếng Anh, KHTN...)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${SEMESTER_SCORE_TIERS.map(t => `
+              <button type="button" data-grant-sem="${t.key}" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition active:scale-95">
+                ${t.label}<br><span class="text-amber-200">+${t.xp.toLocaleString("vi-VN")} XP</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      ${Array.isArray(u.semesterAwards) && u.semesterAwards.length > 0 ? `
+        <div class="space-y-1.5 pt-1">
+          <div class="text-xs font-extrabold text-emerald-900">🏅 Bảng vàng điểm thi học kỳ đã được Bố Mẹ thưởng (${u.semesterAwards.length} môn):</div>
+          <div class="space-y-1.5">
+            ${u.semesterAwards.slice().reverse().map(a => `
+              <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2 border border-emerald-100 text-xs">
+                <div>
+                  <span class="font-extrabold text-slate-900">${escapeHtml(a.subject)}</span>
+                  <span class="text-slate-400 mx-1">•</span>
+                  <span class="font-bold text-emerald-700">${escapeHtml(a.term)} (${escapeHtml(a.scoreLabel)})</span>
+                  <span class="text-[11px] text-slate-400 ml-1">${escapeHtml(a.date)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-extrabold text-amber-600">+${Number(a.xp).toLocaleString("vi-VN")} XP</span>
+                  ${isParent ? `<button type="button" data-del-sem="${a.id}" title="Hoàn tác thưởng này" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Xóa</button>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
+    </div>
+
+        <!-- XP REWARD SHOP -->
     <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -18888,17 +19225,95 @@ function renderRewards() {
     </div>
   `;
 
+  const checkinBtn = document.getElementById("btn-daily-checkin");
+  if (checkinBtn) {
+    checkinBtn.addEventListener("click", () => {
+      const res = performDailyCheckIn(u);
+      if (!res.ok) {
+        showToast("✅ Con đã điểm danh hôm nay rồi! Hẹn ngày mai nhé.");
+        renderRewards();
+        return;
+      }
+      addXP(res.totalXP);
+      saveData();
+      updateHeaderStats();
+      playTone("win");
+      fireConfetti();
+      if (res.bonusXP > 0) {
+        showToast(`🏆 CHÚC MỪNG MỐC ${res.streak} NGÀY! Nhận +${res.baseXP} XP điểm danh + ${res.bonusXP} XP thưởng mốc = +${res.totalXP} XP!`);
+      } else {
+        showToast(`🔥 Điểm danh Ngày ${res.streak} thành công: +${res.totalXP} XP!`);
+      }
+      renderRewards();
+    });
+  }
+
   container.querySelectorAll("[data-claim-q]").forEach(btn => {
     btn.addEventListener("click", () => {
       const k = btn.dataset.claimQ;
-      const def = DAILY_QUEST_DEFS.find(x => x.key === k);
+      const def = dailyDefs.find(x => x.key === k);
       if (!def) return;
       if (!qs.claimed) qs.claimed = {};
       if (qs.claimed[k]) return;
       qs.claimed[k] = true;
       addXP(def.reward);
       playTone("win"); fireConfetti();
-      showToast(`🎉 Nhận thưởng nhiệm vụ: +${def.reward} XP!`);
+      showToast(`🎉 Nhận thưởng nhiệm vụ ngày: +${def.reward} XP!`);
+      renderRewards();
+    });
+  });
+
+  container.querySelectorAll("[data-claim-wq]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.claimWq;
+      const def = weeklyDefs.find(x => x.key === k);
+      if (!def) return;
+      if (!wqs.claimed) wqs.claimed = {};
+      if (wqs.claimed[k]) return;
+      wqs.claimed[k] = true;
+      addXP(def.reward);
+      playTone("win"); fireConfetti();
+      showToast(`🏆 Nhận thưởng nhiệm vụ tuần: +${def.reward} XP!`);
+      renderRewards();
+    });
+  });
+
+  container.querySelectorAll("[data-grant-sem]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!isParent) return;
+      const tier = SEMESTER_SCORE_TIERS.find(x => x.key === btn.dataset.grantSem);
+      if (!tier) return;
+      const term = (document.getElementById("sem-award-term")?.value || "Học kỳ 1").trim();
+      const subj = (document.getElementById("sem-award-subject")?.value || "").trim() || "Môn thi Học kỳ";
+      if (!Array.isArray(u.semesterAwards)) u.semesterAwards = [];
+      u.semesterAwards.push({
+        id: "sem_" + Date.now(),
+        term,
+        subject: subj,
+        scoreLabel: tier.label,
+        xp: tier.xp,
+        date: new Date().toLocaleDateString("vi-VN")
+      });
+      addXP(tier.xp);
+      saveData();
+      updateHeaderStats();
+      playTone("win");
+      fireConfetti();
+      showToast(`🎓 Bố Mẹ đã thưởng +${tier.xp.toLocaleString("vi-VN")} XP cho ${u.name} (${subj} • ${tier.label})!`);
+      renderRewards();
+    });
+  });
+
+  container.querySelectorAll("[data-del-sem]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!isParent || !Array.isArray(u.semesterAwards)) return;
+      const idx = u.semesterAwards.findIndex(x => x.id === btn.dataset.delSem);
+      if (idx === -1) return;
+      const removed = u.semesterAwards.splice(idx, 1)[0];
+      u.xp = Math.max(0, (u.xp || 0) - Number(removed.xp || 0));
+      saveData();
+      updateHeaderStats();
+      showToast(`↩️ Đã xóa thưởng "${removed.subject}" và trừ lại ${removed.xp} XP.`);
       renderRewards();
     });
   });
@@ -21335,6 +21750,7 @@ function ensureFamilySchema() {
     if (p.ieltsBestBand === undefined) p.ieltsBestBand = 0;
     if (!Array.isArray(p.redemptions)) p.redemptions = [];
     if (!p.dailyQuests) p.dailyQuests = {};
+    if (!p.weeklyQuests) p.weeklyQuests = {};
   });
   // Ensure existing accounts have familyId & profileId where applicable
   (store.accounts || []).forEach(a => {
@@ -21858,6 +22274,7 @@ renderParent = function() {
           <div class="flex items-center gap-1.5 text-xs font-extrabold shrink-0">
             <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">🔥 ${u.streak || 1}</span>
             <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">⚡ ${u.xp || 0} XP</span>
+            ${(isAdmin || (isParent && (u.familyId || "fam_root") === (activeAcc.familyId || "fam_root"))) ? `<button type="button" data-edit-xp="${pid}" title="Chỉnh sửa XP của con" class="px-2 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">✏️ Sửa XP</button>` : ""}
           </div>
         </div>
         <div class="grid grid-cols-4 gap-2 text-center">
@@ -24026,6 +24443,39 @@ renderParent = function() {
       renderParent();
     });
 
+    // 2b. Edit child XP directly (set exact value or +/- delta)
+    container.querySelectorAll("[data-edit-xp]").forEach(btn => btn.addEventListener("click", () => {
+      const pid = btn.dataset.editXp;
+      const p = store.profiles && store.profiles[pid];
+      if (!p) return;
+      const curXp = Number(p.xp || 0);
+      const raw = prompt(
+        `⚡ Chỉnh sửa XP cho "${p.name}" (Hiện tại: ${curXp} XP)\n\n` +
+        `• Nhập số mới (VD: 500 hoặc 0) để đặt lại trực tiếp\n` +
+        `• Hoặc nhập +100 / -500 để cộng/trừ thêm:`,
+        String(curXp)
+      );
+      if (raw === null) return;
+      const clean = raw.trim().replace(/[.,\s]/g, "");
+      if (!/^[+-]?\d+$/.test(clean)) {
+        showToast("⚠️ Vui lòng chỉ nhập số nguyên (VD: 500, +100 hoặc -200)!");
+        return;
+      }
+      let nextXp = curXp;
+      if (clean.startsWith("+") || clean.startsWith("-")) {
+        nextXp = curXp + Number(clean);
+      } else {
+        nextXp = Number(clean);
+      }
+      nextXp = Math.max(0, nextXp);
+      p.xp = nextXp;
+      saveData();
+      updateHeaderStats();
+      playTone("correct");
+      showToast(`✅ Đã cập nhật XP của ${p.name}: ${curXp} → ${nextXp} XP!`);
+      renderParent();
+    }));
+
     // 3. Delete child profile (and linked student account)
     container.querySelectorAll("[data-del-kid]").forEach(btn => btn.addEventListener("click", () => {
       const pid = btn.dataset.delKid;
@@ -24637,7 +25087,7 @@ const EXTRA_BEGINNER_DIALOGUES = [
 // Inline Crisp SVG Mind Maps (100% offline, zero broken links, Retina-sharp on iPhone!)
 const EXTRA_SVG_MINDMAPS = {
   grammar: `<svg viewBox="0 0 760 230" class="w-full h-auto rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-sky-50 border border-indigo-200">
-    <text x="380" y="26" text-anchor="middle" font-size="14" font-weight="800" fill="#312e81">🗺️ SƠ ĐỒ TRỤC THỜI GIAN NGỮ PHÁP & TAM GIÁC GIỚI TỪ IN – ON – AT</text>
+    <text x="380" y="26" text-anchor="middle" font-size="14" font-weight="800" fill="#312e81">🗺️ SƠ ĐỒ TRỤC THỜI GIAN NGỮ PHÁP &amp; TAM GIÁC GIỚI TỪ IN – ON – AT</text>
     <!-- Timeline -->
     <line x1="40" y1="115" x2="470" y2="115" stroke="#4f46e5" stroke-width="4" stroke-linecap="round"/>
     <polygon points="470,108 485,115 470,122" fill="#4f46e5"/>
@@ -24686,7 +25136,7 @@ const EXTRA_SVG_MINDMAPS = {
     <text x="123" y="81" text-anchor="middle" font-size="10" fill="#78350f">re-act • inter-act • un-happy</text>
     <!-- Left Bottom: Mnemonics -->
     <rect x="28" y="140" width="190" height="54" rx="14" fill="#d1fae5" stroke="#10b981" stroke-width="1.5"/>
-    <text x="123" y="161" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">2. HÌNH ẢNH & ÂM THANH</text>
+    <text x="123" y="161" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">2. HÌNH ẢNH &amp; ÂM THANH</text>
     <text x="123" y="179" text-anchor="middle" font-size="10" fill="#064e3b">Gắn hình + câu ví dụ hài hước</text>
     <!-- Right Top: Suffix -->
     <rect x="542" y="42" width="190" height="54" rx="14" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>
@@ -24714,7 +25164,7 @@ const EXTRA_SVG_MINDMAPS = {
     <text x="626" y="65" text-anchor="middle" font-size="11" font-weight="800" fill="#075985">TRỌNG ÂM (Word Stress)</text>
     <text x="626" y="83" text-anchor="middle" font-size="10" fill="#0c4a6e">N/Adj 2 âm → âm 1 • V 2 âm → âm 2</text>
     <rect x="519" y="140" width="215" height="56" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-    <text x="626" y="161" text-anchor="middle" font-size="11" font-weight="800" fill="#166534">ÂM CUỐI & NỐI ÂM</text>
+    <text x="626" y="161" text-anchor="middle" font-size="11" font-weight="800" fill="#166534">ÂM CUỐI &amp; NỐI ÂM</text>
     <text x="626" y="179" text-anchor="middle" font-size="10" fill="#14532d">Không nuốt -s/-t/-d • Nối phụ+nguyên âm</text>
   </svg>`,
 
@@ -24722,7 +25172,7 @@ const EXTRA_SVG_MINDMAPS = {
     <text x="380" y="25" text-anchor="middle" font-size="14" font-weight="800" fill="#065f46">🚀 LỘ TRÌNH MIND MAP 5 BƯỚC CHO NGƯỜI MỚI BẮT ĐẦU (TỪ 0 → NÓI ĐƯỢC NGAY)</text>
     <line x1="75" y1="110" x2="685" y2="110" stroke="#10b981" stroke-width="4"/>
     ${[
-      [85, "BƯỚC 1", "Phát âm 44 IPA", "Nghe & nhại chuẩn", "#059669"],
+      [85, "BƯỚC 1", "Phát âm 44 IPA", "Nghe &amp; nhại chuẩn", "#059669"],
       [232, "BƯỚC 2", "500 Từ cốt lõi", "Gia đình, trường học", "#0284c7"],
       [380, "BƯỚC 3", "5 Công thức câu", "S + V + O cực gọn", "#4f46e5"],
       [528, "BƯỚC 4", "Bộ hỏi 5W1H", "Who/What/Where...", "#d97706"],
