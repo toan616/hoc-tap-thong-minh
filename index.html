@@ -17268,13 +17268,391 @@ function generateEnglishGlossaryQuestions(subId, hkMode, rng, examNo, targetCoun
   return list;
 }
 
+
+// ==================== REAL SEMESTER EXAM ENGINE (GRADES 1, 3, 5, 7) ====================
+const SEMESTER_EXAM_BANK = {
+  // -------------------- LỚP 7 (2014) --------------------
+  anh7: [
+    // HK1: Phonetics, Present/Past Simple, Verbs of liking, Health, Community, Music & Arts, Food & Drink
+    { hk: 1, tag: "Ngữ âm", q: "Choose the word whose underlined part is pronounced differently: A. work(ed)  B. watch(ed)  C. play(ed)  D. wash(ed)", options: ["played", "worked", "watched", "washed"], correct: 0, explain: "Đuôi -ed sau nguyên âm /eɪ/ (played) đọc là /d/; sau /k/, /tʃ/, /ʃ/ đọc là /t/." },
+    { hk: 1, tag: "Ngữ âm", q: "Choose the word whose underlined part is pronounced differently: A. decid(ed)  B. want(ed)  C. need(ed)  D. look(ed)", options: ["looked", "decided", "wanted", "needed"], correct: 0, explain: "looked đọc /t/; decided, wanted, needed có đuôi -ed sau /t, d/ đọc /ɪd/." },
+    { hk: 1, tag: "Ngữ âm", q: "Choose the word whose underlined part is pronounced differently: A. (th)ink  B. (th)ree  C. (th)is  D. (th)ank", options: ["this", "think", "three", "thank"], correct: 0, explain: "this có 'th' đọc là /ð/, còn think, three, thank đọc là /θ/." },
+    { hk: 1, tag: "Ngữ âm", q: "Choose the word whose underlined part is pronounced differently: A. b(ir)d  B. g(ir)l  C. f(ir)st  D. s(i)ster", options: ["sister", "bird", "girl", "first"], correct: 0, explain: "sister đọc là /ɪ/, còn bird, girl, first đọc là /ɜː/." },
+    { hk: 1, tag: "Ngữ pháp", q: "My brother enjoys ______ model cars in his free time.", options: ["making", "make", "to make", "made"], correct: 0, explain: "Sau động từ chỉ sở thích 'enjoy' luôn dùng V-ing (enjoy + V-ing)." },
+    { hk: 1, tag: "Ngữ pháp", q: "She ______ to school by bus every morning, but yesterday she ______ by bike.", options: ["goes / went", "go / went", "goes / goes", "went / goes"], correct: 0, explain: "'every morning' dùng hiện tại đơn (goes); 'yesterday' dùng quá khứ đơn (went)." },
+    { hk: 1, tag: "Ngữ pháp", q: "Last summer, our class ______ books and warm clothes to children in mountainous areas.", options: ["donated", "donates", "donating", "donate"], correct: 0, explain: "Dấu hiệu 'Last summer' → chia động từ ở thì Quá khứ đơn (donated)." },
+    { hk: 1, tag: "Ngữ pháp", q: "You have a high fever and a sore throat. You ______ stay at home and rest.", options: ["should", "shouldn't", "can't", "mustn't"], correct: 0, explain: "Đưa lời khuyên nên làm gì dùng 'should + V nguyên thể'." },
+    { hk: 1, tag: "Ngữ pháp", q: "Eat more fresh vegetables and fruit, ______ you will stay healthy.", options: ["and", "but", "or", "because"], correct: 0, explain: "Câu mệnh lệnh + 'and' + mệnh đề kết quả tích cực." },
+    { hk: 1, tag: "Ngữ pháp", q: "Don't eat too much fast food, ______ you may put on weight.", options: ["or", "and", "so", "but"], correct: 0, explain: "Câu mệnh lệnh + 'or' (nếu không thì) + kết quả xấu." },
+    { hk: 1, tag: "Ngữ pháp", q: "How ______ sugar do we need to make this apple pie?", options: ["much", "many", "some", "any"], correct: 0, explain: "'sugar' là danh từ không đếm được → dùng 'How much'." },
+    { hk: 1, tag: "Ngữ pháp", q: "How ______ bottles of mineral water are there in the fridge?", options: ["many", "much", "a lot", "little"], correct: 0, explain: "'bottles' là danh từ đếm được số nhiều → dùng 'How many'." },
+    { hk: 1, tag: "Ngữ pháp", q: "This painting is not ______ expensive ______ the one in the National Museum.", options: ["as / as", "more / as", "so / than", "different / from"], correct: 0, explain: "Cấu trúc so sánh không bằng: not as + adj + as." },
+    { hk: 1, tag: "Ngữ pháp", q: "Classical music is quite different ______ rock music.", options: ["from", "with", "to", "as"], correct: 0, explain: "Cấu trúc cố định: different from (khác với)." },
+    { hk: 1, tag: "Từ vựng", q: "If you spend too much time in the sun without a hat, you can get ______.", options: ["sunburn", "toothache", "flu", "stomachache"], correct: 0, explain: "Ở ngoài nắng lâu không đội mũ sẽ bị cháy nắng (sunburn)." },
+    { hk: 1, tag: "Từ vựng", q: "Water puppetry is a unique traditional ______ of Viet Nam.", options: ["art form", "recipe", "hobby", "disease"], correct: 0, explain: "Múa rối nước (water puppetry) là một loại hình nghệ thuật truyền thống (art form)." },
+    { hk: 1, tag: "Từ vựng", q: "People who do volunteer work don't get paid; they work for the ______.", options: ["community", "competition", "restaurant", "instrument"], correct: 0, explain: "Tình nguyện viên làm việc vì cộng đồng (community)." },
+    { hk: 1, tag: "Giao tiếp", q: "Lan: 'I have a terrible headache.' — Minh: '______'", options: ["You should take a rest and drink warm water.", "Congratulations!", "You're welcome.", "I like music too."], correct: 0, explain: "Khi bạn bị đau đầu, phản hồi phù hợp là hỏi thăm và đưa lời khuyên nghỉ ngơi." },
+    { hk: 1, tag: "Tìm lỗi sai", q: "Find the mistake: 'My sister hate getting up early on Sunday mornings.'", options: ["hate → hates", "getting → get", "early → earlier", "on → in"], correct: 0, explain: "Chủ ngữ 'My sister' là ngôi thứ 3 số ít ở hiện tại đơn → phải chia 'hates'." },
+    { hk: 1, tag: "Viết lại câu", q: "Which sentence has the SAME meaning as: 'Minh is interested in collecting stamps.'?", options: ["Minh likes collecting stamps.", "Minh hates collecting stamps.", "Minh never collects stamps.", "Minh collected stamps yesterday."], correct: 0, explain: "be interested in + V-ing = like / enjoy + V-ing." },
+    // HK2: Traffic, Films, Festivals, Energy, Future Transport, English-speaking countries
+    { hk: 2, tag: "Ngữ âm", q: "Choose the word with a DIFFERENT stress pattern: A. 'traffic  B. 'helmet  C. 'festival  D. en'joy", options: ["enjoy", "traffic", "helmet", "festival"], correct: 0, explain: "enjoy nhấn âm 2; traffic, helmet, festival đều nhấn âm 1." },
+    { hk: 2, tag: "Ngữ âm", q: "Choose the word whose underlined part is pronounced differently: A. pl(a)ne  B. tr(a)in  C. w(a)y  D. tr(a)ffic", options: ["traffic", "plane", "train", "way"], correct: 0, explain: "traffic đọc là /æ/, còn plane, train, way đọc là /eɪ/." },
+    { hk: 2, tag: "Ngữ pháp", q: "______ is it from your house to Le Ngoc Han Secondary School? — About 2 kilometres.", options: ["How far", "How long", "How often", "How much"], correct: 0, explain: "Hỏi khoảng cách dùng cấu trúc: How far is it from A to B?" },
+    { hk: 2, tag: "Ngữ pháp", q: "There ______ be a small market here ten years ago, but now it is a big supermarket.", options: ["used to", "use to", "is used to", "using to"], correct: 0, explain: "Diễn tả thói quen/tình trạng trong quá khứ nay không còn: used to + V." },
+    { hk: 2, tag: "Ngữ pháp", q: "______ the film was a bit frightening, we watched it until the end.", options: ["Although", "However", "Because", "Despite"], correct: 0, explain: "Sau 'Although' là một mệnh đề (S + V) mang nghĩa nhượng bộ 'Mặc dù'." },
+    { hk: 2, tag: "Ngữ pháp", q: "The acting in that movie was brilliant. ______, the plot was quite predictable.", options: ["However", "Although", "Because", "And"], correct: 0, explain: "'However' đứng đầu câu thứ 2 (sau dấu chấm, trước dấu phẩy) mang nghĩa 'Tuy nhiên'." },
+    { hk: 2, tag: "Ngữ pháp", q: "At the moment, scientists ______ new ways to use solar and wind energy.", options: ["are developing", "develop", "developed", "will develop"], correct: 0, explain: "Dấu hiệu 'At the moment' → thì Hiện tại tiếp diễn (are developing)." },
+    { hk: 2, tag: "Ngữ pháp", q: "In the future, people ______ flying cars to avoid traffic jams.", options: ["will use", "used", "are using", "uses"], correct: 0, explain: "Dấu hiệu 'In the future' → thì Tương lai đơn (will + V)." },
+    { hk: 2, tag: "Ngữ pháp", q: "This red helmet is mine, and the blue one on the table is ______.", options: ["yours", "your", "you", "yourself"], correct: 0, explain: "Đại từ sở hữu 'yours' (= your helmet) đứng độc lập không cần danh từ theo sau." },
+    { hk: 2, tag: "Ngữ pháp", q: "New Zealand is famous for ______ amazing scenery and friendly people.", options: ["its", "it's", "their", "his"], correct: 0, explain: "Tính từ sở hữu của quốc gia số ít (New Zealand) là 'its'." },
+    { hk: 2, tag: "Ngữ pháp", q: "Look! ______ sun is shining brightly, so solar panels can produce lots of electricity.", options: ["The", "A", "An", "Ø (không dùng mạo từ)"], correct: 0, explain: "Dùng mạo từ 'The' trước vật thể duy nhất (the sun, the moon, the earth)." },
+    { hk: 2, tag: "Từ vựng", q: "Solar, wind, and hydro energy are ______ sources of energy because they won't run out.", options: ["renewable", "non-renewable", "polluting", "limited"], correct: 0, explain: "Năng lượng tái tạo (renewable energy) không bị cạn kiệt." },
+    { hk: 2, tag: "Từ vựng", q: "Coal, oil, and natural gas are ______ energy sources that cause air pollution.", options: ["non-renewable", "renewable", "clean", "unlimited"], correct: 0, explain: "Than đá, dầu mỏ, khí đốt là nguồn năng lượng không tái tạo (non-renewable)." },
+    { hk: 2, tag: "Từ vựng", q: "You must always wear a ______ when riding a motorbike or electric bike.", options: ["helmet", "seatbelt", "pavement", "zebra crossing"], correct: 0, explain: "Đi xe máy/xe đạp điện phải đội mũ bảo hiểm (helmet)." },
+    { hk: 2, tag: "Giao tiếp", q: "Nam: 'How about going to the cinema this Saturday evening?' — Hoa: '______'", options: ["That's a great idea!", "Yes, I did.", "About 5 km.", "No, I'm a student."], correct: 0, explain: "Đáp lại lời rủ rê 'How about + V-ing?' bằng 'That's a great idea!'." },
+    { hk: 2, tag: "Tìm lỗi sai", q: "Find the mistake: 'Although it rained heavily, but we still went to the festival.'", options: ["Bỏ 'but'", "rained → rains", "heavily → heavy", "went → go"], correct: 0, explain: "Trong tiếng Anh không dùng đồng thời cả 'Although' và 'but' trong cùng một câu." }
+  ],
+
+  van7: [
+    // HK1: Truyện, Thơ 4-5 chữ, Phó từ, Mở rộng trạng ngữ, Từ láy, Biện pháp tu từ
+    { hk: 1, tag: "Tiếng Việt", q: "Trong câu 'Những bông hoa cúc vàng rực rỡ nở bên hiên nhà', cụm từ 'bên hiên nhà' giữ chức vụ ngữ pháp gì?", options: ["Trạng ngữ chỉ nơi chốn", "Chủ ngữ", "Vị ngữ", "Định ngữ"], correct: 0, explain: "'bên hiên nhà' xác định địa điểm diễn ra sự việc → trạng ngữ chỉ nơi chốn." },
+    { hk: 1, tag: "Tiếng Việt", q: "Từ nào dưới đây là TỪ LÁY?", options: ["lấp lánh", "xe đạp", "nhà cửa", "bàn ghế"], correct: 0, explain: "'lấp lánh' lặp phụ âm đầu l- (từ láy âm); xe đạp, nhà cửa, bàn ghế là từ ghép." },
+    { hk: 1, tag: "Tiếng Việt", q: "Trong câu 'Mùa xuân, cây gạo gọi đến bao nhiêu là chim ríu rít', tác giả sử dụng biện pháp tu từ nào?", options: ["Nhân hóa", "So sánh", "Nói quá", "Chơi chữ"], correct: 0, explain: "Dùng hoạt động của con người ('gọi') cho 'cây gạo' là biện pháp nhân hóa." },
+    { hk: 1, tag: "Tiếng Việt", q: "Phó từ 'đã' trong câu 'Em đã hoàn thành xong bài tập Toán' bổ sung ý nghĩa gì cho động từ?", options: ["Ý nghĩa thời gian (sự việc đã xảy ra)", "Ý nghĩa mệnh lệnh", "Ý nghĩa phủ định", "Ý nghĩa tiếp diễn"], correct: 0, explain: "Phó từ 'đã' đứng trước động từ biểu thị sự việc xảy ra trong quá khứ." },
+    { hk: 1, tag: "Tiếng Việt", q: "Trong câu 'Chú mèo nhỏ đang ngủ say sưa trên chiếc ghế gỗ', từ nào là PHÓ TỪ?", options: ["đang", "chú mèo", "nhỏ", "ghế gỗ"], correct: 0, explain: "'đang' là phó từ chỉ sự tiếp diễn của hành động 'ngủ'." },
+    { hk: 1, tag: "Tiếng Việt", q: "Biện pháp tu từ nào được dùng trong câu thơ: 'Mặt trời xuống biển như hòn lửa'?", options: ["So sánh", "Ẩn dụ", "Hoán dụ", "Điệp ngữ"], correct: 0, explain: "Có từ so sánh 'như' đối chiếu 'mặt trời' với 'hòn lửa'." },
+    { hk: 1, tag: "Đọc hiểu", q: "Thể thơ bốn chữ và năm chữ có đặc điểm nổi bật nào về nhịp điệu?", options: ["Mỗi dòng gồm 4 hoặc 5 tiếng, thường ngắt nhịp 2/2, 2/3 hoặc 3/2 linh hoạt", "Mỗi bài chỉ có đúng 4 dòng", "Bắt buộc gieo vần ở đầu dòng", "Không bao giờ có vần chân"], correct: 0, explain: "Thơ 4 chữ, 5 chữ có số tiếng cố định mỗi dòng, nhịp gọn gàng, giàu nhạc tính." },
+    { hk: 1, tag: "Đọc hiểu", q: "Khi viết bài văn kể lại sự việc có thật liên quan đến nhân vật hoặc sự kiện lịch sử, yếu tố nào là BẮT BUỘC?", options: ["Sự việc phải có thật, đáng tin cậy, kết hợp yếu tố miêu tả hợp lí", "Bịa hoàn toàn nhân vật tưởng tượng", "Chỉ chép lại bảng niên biểu không cần kể", "Viết hoàn toàn bằng thơ lục bát"], correct: 0, explain: "Văn kể sự việc lịch sử phải dựa trên sự thật, có trình tự rõ ràng và chi tiết chọn lọc." },
+    { hk: 1, tag: "Tiếng Việt", q: "Nghĩa của thành ngữ 'Uống nước nhớ nguồn' là gì?", options: ["Khuyên con người phải biết ơn tổ tiên, những người đã giúp đỡ mình", "Nhắc nhở tiết kiệm nước sạch", "Chỉ cách tìm nguồn nước trong rừng", "Khen ngợi cảnh đẹp sông núi"], correct: 0, explain: "'Uống nước nhớ nguồn' đề cao lòng biết ơn cội nguồn và người đi trước." },
+    { hk: 1, tag: "Tiếng Việt", q: "Dấu gạch ngang trong câu 'Hà Nội — thủ đô nghìn năm văn hiến — đang ngày càng đổi mới' có tác dụng gì?", options: ["Đánh dấu bộ phận chú thích, giải thích trong câu", "Đánh dấu lời nói trực tiếp của nhân vật", "Liệt kê các thành phố lớn", "Nối các từ trong một liên danh"], correct: 0, explain: "Cặp dấu gạch ngang tách phần giải thích 'thủ đô nghìn năm văn hiến' cho 'Hà Nội'." },
+    // HK2: Truyện ngụ ngôn, Tục ngữ, Nghị luận, Số từ, Liên kết câu, Nói giảm nói tránh
+    { hk: 2, tag: "Đọc hiểu", q: "Đặc trưng tiêu biểu nhất của TRUYỆN NGỤ NGÔN là gì?", options: ["Mượn chuyện loài vật, đồ vật hoặc con người để khuyên răn, nêu bài học đạo lí", "Kể về các vị thần sáng tạo thế giới", "Ghi chép lịch sử triều đại phong kiến", "Miêu tả thuần túy cảnh thiên nhiên"], correct: 0, explain: "Truyện ngụ ngôn ngắn gọn, giàu tính hàm ẩn, gửi gắm bài học kinh nghiệm sống." },
+    { hk: 2, tag: "Đọc hiểu", q: "Câu tục ngữ 'Một cây làm chẳng nên non / Ba cây chụm lại nên hòn núi cao' khẳng định bài học gì?", options: ["Sức mạnh to lớn của tinh thần đoàn kết", "Kinh nghiệm trồng cây gây rừng", "Cách dự báo thời tiết miền núi", "Tầm quan trọng của việc tự lập"], correct: 0, explain: "Tục ngữ dùng hình ảnh ẩn dụ 'một cây' – 'ba cây' để ca ngợi sự đoàn kết." },
+    { hk: 2, tag: "Tiếng Việt", q: "Trong câu 'Trên bàn có ba quyển sách và hai chiếc bút', các từ 'ba', 'hai' thuộc từ loại nào?", options: ["Số từ chỉ số lượng", "Phó từ", "Đại từ", "Quan hệ từ"], correct: 0, explain: "'ba', 'hai' đứng trước danh từ chỉ số lượng chính xác của sự vật → số từ." },
+    { hk: 2, tag: "Tiếng Việt", q: "Trong câu 'Bác ấy đã ra đi mãi mãi vào mùa thu năm ngoái', cụm từ 'ra đi mãi mãi' dùng biện pháp tu từ nào?", options: ["Nói giảm nói tránh", "Nói quá", "Chơi chữ", "Liệt kê"], correct: 0, explain: "'ra đi mãi mãi' thay cho từ 'chết' để giảm nhẹ cảm giác đau buồn → nói giảm nói tránh." },
+    { hk: 2, tag: "Tiếng Việt", q: "Câu 'Đêm tháng Năm chưa nằm đã sáng / Ngày tháng Mười chưa cười đã tối' sử dụng biện pháp tu từ nào?", options: ["Nói quá (phóng đại)", "Nói giảm nói tránh", "Nhân hóa", "Hoán dụ"], correct: 0, explain: "Phóng đại độ ngắn của đêm hè và ngày đông để nhấn mạnh đặc điểm thời tiết." },
+    { hk: 2, tag: "Tiếng Việt", q: "Phương tiện liên kết nào nối hai câu: 'Lan rất chăm học. Vì vậy, bạn ấy luôn đạt kết quả cao.'?", options: ["Phép nối (từ ngữ nối 'Vì vậy')", "Phép lặp từ ngữ", "Phép thế", "Phép đồng nghĩa"], correct: 0, explain: "Quan hệ từ/tổ hợp từ 'Vì vậy' nối câu sau với câu trước theo quan hệ nhân – quả." },
+    { hk: 2, tag: "Tập làm văn", q: "Trong bài văn nghị luận về một vấn đề trong đời sống, yếu tố nào giúp bài viết có sức thuyết phục nhất?", options: ["Ý kiến rõ ràng, lí lẽ chặt chẽ và bằng chứng xác thực, tiêu biểu", "Chỉ kể một câu chuyện dài không nêu ý kiến", "Dùng thật nhiều câu cảm thán mà không cần dẫn chứng", "Chỉ chép lại nguyên văn đề bài"], correct: 0, explain: "Bài nghị luận cần đủ 3 trụ cột: ý kiến (luận điểm), lí lẽ và bằng chứng." },
+    { hk: 2, tag: "Tiếng Việt", q: "Dấu chấm lửng (...) trong câu 'Cốm Vòng, bánh chưng, phở Hà Nội, bún chả,... đều là đặc sản nổi tiếng' có công dụng gì?", options: ["Biểu thị còn nhiều sự vật, hiện tượng tương tự chưa liệt kê hết", "Thể hiện lời nói bỏ dở vì ngập ngừng", "Làm giãn nhịp điệu câu văn", "Biểu thị lời trích dẫn bị lược bỏ"], correct: 0, explain: "Đặt sau chuỗi liệt kê để báo hiệu vẫn còn nhiều món ăn khác chưa kể hết." }
+  ],
+
+  khtn7: [
+    // HK1: Nguyên tử, Bảng tuần hoàn, Phân tử, Hóa trị, Tốc độ, Âm thanh, Ánh sáng
+    { hk: 1, tag: "Hóa học", q: "Nguyên tử được cấu tạo bởi những loại hạt cơ bản nào?", options: ["Proton (+), Neutron (không mang điện) và Electron (-)", "Chỉ có Proton và Electron", "Chỉ có Neutron và Electron", "Proton và phân tử"], correct: 0, explain: "Hạt nhân gồm proton (+) và neutron (0); lớp vỏ gồm các electron (-)." },
+    { hk: 1, tag: "Hóa học", q: "Trong một nguyên tử trung hòa về điện, số hạt nào luôn bằng nhau?", options: ["Số proton bằng số electron", "Số proton bằng số neutron", "Số neutron bằng số electron", "Số lớp electron bằng số neutron"], correct: 0, explain: "Nguyên tử trung hòa điện vì tổng điện tích dương (p) = tổng điện tích âm (e)." },
+    { hk: 1, tag: "Hóa học", q: "Khối lượng phân tử của nước (H₂O) là bao nhiêu amu? (Biết H = 1, O = 16)", options: ["18 amu", "17 amu", "34 amu", "16 amu"], correct: 0, explain: "M(H₂O) = 2 × 1 + 16 = 18 amu." },
+    { hk: 1, tag: "Hóa học", q: "Khối lượng phân tử của khí carbon dioxide (CO₂) là bao nhiêu amu? (Biết C = 12, O = 16)", options: ["44 amu", "28 amu", "32 amu", "40 amu"], correct: 0, explain: "M(CO₂) = 12 + 2 × 16 = 44 amu." },
+    { hk: 1, tag: "Hóa học", q: "Chất nào sau đây là ĐƠN CHẤT?", options: ["Khí oxygen (O₂)", "Nước (H₂O)", "Muối ăn (NaCl)", "Khí carbon dioxide (CO₂)"], correct: 0, explain: "Đơn chất chỉ tạo nên từ 1 nguyên tố hóa học (O₂ chỉ gồm nguyên tố O)." },
+    { hk: 1, tag: "Hóa học", q: "Liên kết hóa học trong phân tử muối ăn (NaCl) là loại liên kết gì?", options: ["Liên kết ion (cho – nhận electron)", "Liên kết cộng hóa trị", "Liên kết kim loại", "Liên kết hydrogen"], correct: 0, explain: "Kim loại điển hình (Na) nhường 1e cho phi kim điển hình (Cl) tạo liên kết ion." },
+    { hk: 1, tag: "Vật lí", q: "Đơn vị đo tốc độ hợp pháp trong hệ đo lường SI là gì?", options: ["m/s (mét trên giây)", "km/h", "m/phút", "cm/s"], correct: 0, explain: "Trong hệ SI, đơn vị độ dài là m, thời gian là s → đơn vị tốc độ là m/s." },
+    { hk: 1, tag: "Vật lí", q: "Sóng âm KHÔNG truyền được trong môi trường nào sau đây?", options: ["Chân không", "Chất rắn (thép, gỗ)", "Chất lỏng (nước)", "Chất khí (không khí)"], correct: 0, explain: "Sóng âm cần các hạt vật chất dao động để truyền đi nên không truyền được trong chân không." },
+    { hk: 1, tag: "Vật lí", q: "Độ cao của âm phụ thuộc vào yếu tố nào của dao động?", options: ["Tần số dao động (Hz)", "Biên độ dao động", "Màu sắc của nguồn âm", "Nhiệt độ phòng"], correct: 0, explain: "Tần số càng lớn thì âm phát ra càng cao (bổng); biên độ quyết định độ to." },
+    { hk: 1, tag: "Vật lí", q: "Theo định luật phản xạ ánh sáng, góc phản xạ i' so với góc tới i như thế nào?", options: ["Góc phản xạ bằng góc tới (i' = i)", "Góc phản xạ lớn gấp đôi góc tới", "Góc phản xạ bằng một nửa góc tới", "Góc phản xạ luôn bằng 90°"], correct: 0, explain: "Tia phản xạ nằm trong mặt phẳng tới và có góc phản xạ bằng góc tới (i' = i)." },
+    { hk: 1, tag: "Vật lí", q: "Ảnh của một vật tạo bởi gương phẳng có đặc điểm gì?", options: ["Ảnh ảo, cùng chiều và có độ lớn bằng vật", "Ảnh thật, ngược chiều, nhỏ hơn vật", "Ảnh ảo, lớn hơn vật", "Ảnh thật, hứng được trên màn chắn"], correct: 0, explain: "Gương phẳng luôn cho ảnh ảo bằng vật và đối xứng với vật qua mặt gương." },
+    // HK2: Từ trường, Nam châm, Quang hợp, Hô hấp, Trao đổi chất, Sinh sản
+    { hk: 2, tag: "Vật lí", q: "Khi đưa hai cực từ CÙNG TÊN (Bắc – Bắc hoặc Nam – Nam) của hai nam châm lại gần nhau, chúng sẽ:", options: ["Đẩy nhau", "Hút nhau mạnh", "Không tương tác", "Đổi cực cho nhau"], correct: 0, explain: "Hai cực cùng tên đẩy nhau, hai cực khác tên hút nhau." },
+    { hk: 2, tag: "Vật lí", q: "Làm thế nào để tăng lực từ của một nam châm điện?", options: ["Tăng cường độ dòng điện hoặc tăng số vòng dây quấn quanh lõi sắt non", "Bỏ lõi sắt non ra ngoài", "Giảm số vòng dây quấn", "Ngắt nguồn điện"], correct: 0, explain: "Lực từ nam châm điện tỉ lệ thuận với cường độ dòng điện và số vòng dây." },
+    { hk: 2, tag: "Sinh học", q: "Nguyên liệu chính của quá trình QUANG HỢP ở cây xanh gồm những gì?", options: ["Nước (H₂O) và khí carbon dioxide (CO₂) dưới ánh sáng mặt trời", "Khí oxygen (O₂) và đường glucose", "Chỉ cần khí nitrogen (N₂)", "Chỉ cần ánh sáng không cần nước"], correct: 0, explain: "Quang hợp: H₂O + CO₂ → Glucose + O₂ (nhờ ánh sáng và chất diệp lục)." },
+    { hk: 2, tag: "Sinh học", q: "Bào quan nào trong tế bào thực vật trực tiếp thực hiện quá trình quang hợp?", options: ["Lục lạp (chứa chất diệp lục)", "Ti thể", "Không bào", "Nhân tế bào"], correct: 0, explain: "Lục lạp chứa diệp lục hấp thụ năng lượng ánh sáng để tổng hợp chất hữu cơ." },
+    { hk: 2, tag: "Sinh học", q: "Vì sao ban đêm KHÔNG nên để quá nhiều cây xanh trong phòng ngủ đóng kín cửa?", options: ["Vì ban đêm cây ngừng quang hợp nhưng vẫn hô hấp, lấy O₂ và thải CO₂", "Vì ban đêm cây thải ra khí O₂ quá nhiều", "Vì cây hút hết hơi nước trong phòng", "Vì cây phát ra âm thanh lớn"], correct: 0, explain: "Không có ánh sáng, cây không quang hợp mà chỉ hô hấp làm giảm O₂ và tăng CO₂ trong phòng kín." },
+    { hk: 2, tag: "Sinh học", q: "Bộ phận nào của rễ cây trực tiếp hút nước và muối khoáng từ đất?", options: ["Tế bào lông hút", "Chóp rễ", "Vỏ thân", "Gân lá"], correct: 0, explain: "Lông hút có thành mỏng, diện tích tiếp xúc lớn giúp hấp thụ nước và muối khoáng." },
+    { hk: 2, tag: "Sinh học", q: "Hiện tượng thân cây mọc vươn về phía có ánh sáng gọi là gì?", options: ["Tính hướng sáng dương", "Tính hướng trọng lực dương", "Tính hướng nước", "Hô hấp tế bào"], correct: 0, explain: "Thân cây có tính hướng sáng dương để đón ánh sáng cho quang hợp." },
+    { hk: 2, tag: "Sinh học", q: "Hình thức nhân giống nào sau đây là SINH SẢN VÔ TÍNH ở thực vật?", options: ["Giâm cành, chiết cành, ghép cành", "Gieo hạt ngô", "Thụ phấn nhờ ong", "Nảy mầm từ hạt đậu"], correct: 0, explain: "Giâm, chiết, ghép tạo cây mới từ cơ quan sinh dưỡng, không qua thụ tinh." }
+  ],
+
+  su_dia7: [
+    { hk: 1, tag: "Lịch sử", q: "Cuộc phát kiến địa lí tìm ra châu Mĩ năm 1492 do nhà thám hiểm nào dẫn đầu?", options: ["C. Cô-lôm-bô (Christopher Columbus)", "F. Ma-gien-lăng", "Va-xcô đơ Ga-ma", "B. Đi-a-xơ"], correct: 0, explain: "Năm 1492, C. Cô-lôm-bô vượt Đại Tây Dương đặt chân tới châu Mĩ." },
+    { hk: 1, tag: "Lịch sử", q: "Phong trào Văn hóa Phục hưng (thế kỉ XIV–XVII) khởi phát đầu tiên ở quốc gia nào?", options: ["I-ta-li-a (Ý)", "Pháp", "Anh", "Tây Ban Nha"], correct: 0, explain: "I-ta-li-a là quê hương của phong trào Văn hóa Phục hưng nhờ kinh tế thành thị phát triển sớm." },
+    { hk: 1, tag: "Địa lí", q: "Châu Âu nằm chủ yếu trong đới khí hậu nào?", options: ["Đới ôn hòa (ôn đới)", "Đới nóng (nhiệt đới)", "Đới lạnh (hàn đới)", "Khí hậu xích đạo"], correct: 0, explain: "Phần lớn lãnh thổ châu Âu nằm từ 36°B đến gần vòng cực Bắc → chủ yếu đới ôn hòa." },
+    { hk: 1, tag: "Địa lí", q: "Dãy núi nào là ranh giới tự nhiên ngăn cách giữa châu Âu và châu Á?", options: ["Dãy U-ran", "Dãy An-pơ", "Dãy Hi-ma-lay-a", "Dãy An-đét"], correct: 0, explain: "Dãy núi U-ran (Nga) chạy theo hướng Bắc – Nam là ranh giới tự nhiên châu Á – châu Âu." },
+    { hk: 1, tag: "Địa lí", q: "Châu Á có diện tích đứng thứ mấy trong các châu lục trên thế giới?", options: ["Lớn nhất thế giới (khoảng 44,4 triệu km²)", "Thứ hai thế giới", "Thứ ba thế giới", "Nhỏ nhất thế giới"], correct: 0, explain: "Châu Á là châu lục rộng lớn nhất và đông dân nhất thế giới." },
+    { hk: 2, tag: "Lịch sử", q: "Nhà Lý thành lập năm 1009, đến năm 1010 vua Lý Thái Tổ đã ban chiếu dời đô từ Hoa Lư về đâu?", options: ["Đại La (đổi tên thành Thăng Long — Hà Nội ngày nay)", "Phú Xuân (Huế)", "Cổ Loa", "Tây Đô (Thanh Hóa)"], correct: 0, explain: "Mùa thu năm 1010, Lý Công Uẩn dời đô về Đại La và đổi tên là Thăng Long." },
+    { hk: 2, tag: "Lịch sử", q: "Trong cuộc kháng chiến chống quân Tống (1075–1077), phòng tuyến sông Như Nguyệt do ai chỉ huy?", options: ["Lý Thường Kiệt", "Trần Hưng Đạo", "Ngô Quyền", "Lê Lợi"], correct: 0, explain: "Lý Thường Kiệt xây dựng phòng tuyến sông Như Nguyệt (sông Cầu) đánh tan quân Tống." },
+    { hk: 2, tag: "Lịch sử", q: "Ba lần kháng chiến chống quân Mông – Nguyên thắng lợi vẻ vang diễn ra dưới triều đại nào?", options: ["Nhà Trần (thế kỉ XIII)", "Nhà Lý", "Nhà Hồ", "Nhà Lê sơ"], correct: 0, explain: "Nhà Trần đã 3 lần đánh tan quân Mông – Nguyên (1258, 1285, 1288)." },
+    { hk: 2, tag: "Lịch sử", q: "Khởi nghĩa Lam Sơn (1418–1427) đánh đuổi quân Minh thắng lợi do ai lãnh đạo?", options: ["Lê Lợi (cùng mưu sĩ Nguyễn Trãi)", "Trần Quốc Tuấn", "Quang Trung", "Đinh Bộ Lĩnh"], correct: 0, explain: "Lê Lợi dựng cờ khởi nghĩa ở Lam Sơn, sau đó lập ra triều Lê sơ." },
+    { hk: 2, tag: "Địa lí", q: "Hoang mạc lớn nhất thế giới nằm ở châu Phi có tên là gì?", options: ["Hoang mạc Xa-ha-ra (Sahara)", "Hoang mạc Gô-bi", "Hoang mạc A-ta-ca-ma", "Hoang mạc Ca-la-ha-ri"], correct: 0, explain: "Xa-ha-ra ở Bắc Phi rộng hơn 9 triệu km², là hoang mạc nhiệt đới lớn nhất thế giới." },
+    { hk: 2, tag: "Địa lí", q: "Rừng rậm nhiệt đới lớn nhất thế giới ('lá phổi xanh của Trái Đất') nằm ở lưu vực sông nào?", options: ["Sông A-ma-dôn (Nam Mĩ)", "Sông Nin (châu Phi)", "Sông Mê Công (châu Á)", "Sông Đa-nuýp (châu Âu)"], correct: 0, explain: "Rừng A-ma-dôn ở Nam Mĩ có diện tích và độ đa dạng sinh học lớn nhất Trái Đất." },
+    { hk: 2, tag: "Địa lí", q: "Châu lục nào có khí hậu lạnh khắc nghiệt nhất thế giới, gần như toàn bộ bị băng phủ quanh năm?", options: ["Châu Nam Cực", "Châu Đại Dương", "Châu Âu", "Châu Phi"], correct: 0, explain: "Châu Nam Cực được mệnh danh là 'cực lạnh' của thế giới, không có dân cư sinh sống thường xuyên." }
+  ],
+
+  tin7: [
+    { hk: 1, tag: "Thiết bị", q: "Thiết bị nào sau đây là THIẾT BỊ VÀO (Input device) của máy tính?", options: ["Bàn phím và chuột", "Màn hình", "Máy in", "Loa"], correct: 0, explain: "Bàn phím, chuột, micro, máy quét là thiết bị nhập dữ liệu vào máy tính." },
+    { hk: 1, tag: "Hệ điều hành", q: "Phần mềm nào dưới đây là HỆ ĐIỀU HÀNH?", options: ["Windows 11 / macOS / iOS / Android", "Microsoft Word", "Microsoft Excel", "Google Chrome"], correct: 0, explain: "Hệ điều hành quản lí phần cứng và điều hành các phần mềm ứng dụng khác." },
+    { hk: 1, tag: "An toàn mạng", q: "Khi nhận được tin nhắn lạ trên mạng yêu cầu cung cấp mật khẩu hoặc mã OTP để nhận thưởng, em nên làm gì?", options: ["Tuyệt đối không cung cấp, chặn người gửi và báo cho bố mẹ/thầy cô", "Gửi ngay để nhận quà", "Chia sẻ cho bạn bè cùng làm", "Trả lời bằng mật khẩu giả"], correct: 0, explain: "Không bao giờ chia sẻ mật khẩu, mã OTP hay thông tin cá nhân cho người lạ trên mạng." },
+    { hk: 2, tag: "Bảng tính Excel", q: "Trong bảng tính Excel, công thức ở một ô luôn bắt đầu bằng kí tự nào?", options: ["Dấu bằng (=)", "Dấu cộng (+)", "Dấu sao (*)", "Dấu thăng (#)"], correct: 0, explain: "Mọi công thức trong Excel phải bắt đầu bằng dấu '='." },
+    { hk: 2, tag: "Bảng tính Excel", q: "Hàm nào trong Excel dùng để tính TỔNG giá trị các ô từ B2 đến B10?", options: ["=SUM(B2:B10)", "=AVERAGE(B2:B10)", "=MAX(B2:B10)", "=COUNT(B2:B10)"], correct: 0, explain: "SUM tính tổng, AVERAGE tính trung bình cộng, MAX tìm lớn nhất, MIN tìm nhỏ nhất." },
+    { hk: 2, tag: "Bảng tính Excel", q: "Cho A1 = 8, A2 = 10, A3 = 9. Kết quả của công thức =AVERAGE(A1:A3) là bao nhiêu?", options: ["9", "27", "10", "8"], correct: 0, explain: "Trung bình cộng = (8 + 10 + 9) / 3 = 9." },
+    { hk: 2, tag: "Thuật toán", q: "Thuật toán tìm kiếm nhị phân (Binary Search) chỉ áp dụng được khi danh sách đã như thế nào?", options: ["Đã được sắp xếp theo thứ tự (tăng dần hoặc giảm dần)", "Có ít hơn 5 phần tử", "Chứa toàn chữ cái", "Xếp ngẫu nhiên lộn xộn"], correct: 0, explain: "Tìm kiếm nhị phân chia đôi danh sách nên bắt buộc danh sách phải được sắp xếp trước." }
+  ],
+
+  // -------------------- LỚP 5 (2016) --------------------
+  anh5: [
+    { hk: 1, tag: "Giao tiếp", q: "Nam: 'What's your address?' — Mai: '______'", options: ["It's 25 Tay Son Street, Ha Noi.", "I'm in Class 5A.", "I go to school by bike.", "It's Monday today."], correct: 0, explain: "'What's your address?' hỏi địa chỉ nhà → trả lời số nhà và tên đường." },
+    { hk: 1, tag: "Ngữ pháp", q: "Where ______ you go on your last summer holiday? — I went to Ha Long Bay.", options: ["did", "do", "does", "will"], correct: 0, explain: "'last summer holiday' là quá khứ đơn → dùng trợ động từ 'did'." },
+    { hk: 1, tag: "Ngữ pháp", q: "What ______ you do this weekend? — I think I will visit my grandparents.", options: ["will", "did", "does", "are"], correct: 0, explain: "Câu trả lời dùng 'will visit' → câu hỏi dùng thì tương lai đơn 'will'." },
+    { hk: 1, tag: "Ngữ pháp", q: "How often do you have English? — I have it ______ a week.", options: ["four times", "four", "fourth", "four time"], correct: 0, explain: "Từ 3 lần trở lên dùng: số đếm + times (four times a week)." },
+    { hk: 1, tag: "Từ vựng", q: "I practise speaking English by ______ with my foreign friends.", options: ["talking", "talk", "talked", "talks"], correct: 0, explain: "Sau giới từ 'by' động từ thêm -ing (by + V-ing)." },
+    { hk: 1, tag: "Từ vựng", q: "What did you see at the zoo? — I saw ______ moving very slowly.", options: ["pandas", "planes", "pencils", "hospitals"], correct: 0, explain: "Ở sở thú (at the zoo) xem động vật: pandas (gấu trúc)." },
+    { hk: 2, tag: "Giao tiếp", q: "Doctor: 'What's the matter with you?' — Phong: '______'", options: ["I have a sore throat.", "I like playing football.", "It's sunny today.", "I went to the park."], correct: 0, explain: "'What's the matter with you?' hỏi về tình trạng sức khỏe → 'I have a sore throat'." },
+    { hk: 2, tag: "Ngữ pháp", q: "Don't play with the sharp knife! You may ______ yourself.", options: ["cut", "burn", "fall", "break"], correct: 0, explain: "Chơi với dao sắc có thể bị đứt tay (cut yourself)." },
+    { hk: 2, tag: "Ngữ pháp", q: "What would you like to be in the future? — I'd like to be ______ architect.", options: ["an", "a", "the", "some"], correct: 0, explain: "'architect' bắt đầu bằng nguyên âm /ɑː/ → dùng mạo từ 'an'." },
+    { hk: 2, tag: "Ngữ pháp", q: "What will the weather be like tomorrow? — It will be cold and ______.", options: ["windy", "wind", "sun", "rainy day"], correct: 0, explain: "Sau 'will be' dùng tính từ chỉ thời tiết (cold and windy)." },
+    { hk: 2, tag: "Từ vựng", q: "Which season is very hot and sunny in Ha Noi?", options: ["Summer", "Winter", "Autumn", "Spring"], correct: 0, explain: "Mùa hè (Summer) ở Hà Nội rất nóng và có nắng." },
+    { hk: 2, tag: "Ngữ pháp", q: "Ha Noi is ______ than my hometown.", options: ["bigger", "big", "more big", "biggest"], correct: 0, explain: "So sánh hơn với tính từ ngắn 'big' (gấp đôi phụ âm cuối) → 'bigger than'." }
+  ],
+
+  tv5: [
+    { hk: 1, tag: "Luyện từ & câu", q: "Cặp từ 'chăm chỉ – cần cù' thuộc loại từ nào?", options: ["Từ đồng nghĩa", "Từ trái nghĩa", "Từ đồng âm", "Từ nhiều nghĩa"], correct: 0, explain: "'chăm chỉ' và 'cần cù' có nghĩa giống nhau → từ đồng nghĩa." },
+    { hk: 1, tag: "Luyện từ & câu", q: "Trong hai câu 'Con ngựa đá con ngựa đá', hai từ 'đá' có quan hệ gì?", options: ["Từ đồng âm (phát âm giống nhau nhưng nghĩa khác hẳn nhau)", "Từ đồng nghĩa", "Từ trái nghĩa", "Từ láy"], correct: 0, explain: "'đá' (động từ: vung chân đánh) và 'đá' (danh từ: chất rắn) là hai từ đồng âm." },
+    { hk: 1, tag: "Luyện từ & câu", q: "Từ 'chân' trong cụm từ nào dưới đây được dùng theo NGHĨA CHUYỂN?", options: ["Chân núi", "Chân gà", "Đau chân", "Rửa chân"], correct: 0, explain: "'chân núi' chỉ phần dưới cùng của ngọn núi (nghĩa chuyển); các từ còn lại là nghĩa gốc." },
+    { hk: 1, tag: "Luyện từ & câu", q: "Từ 'nó' trong câu 'Chú cún con rất ngoan, nó luôn vẫy đuôi khi em đi học về' thuộc từ loại nào?", options: ["Đại từ xưng hô / đại từ thay thế", "Danh từ", "Động từ", "Tính từ"], correct: 0, explain: "'nó' thay thế cho 'chú cún con' để tránh lặp từ → đại từ." },
+    { hk: 1, tag: "Chính tả", q: "Từ nào dưới đây viết ĐÚNG chính tả?", options: ["chân thành", "trân thành", "chân chọng", "trân thật"], correct: 0, explain: "Viết đúng là: chân thành, chân thật, trân trọng." },
+    { hk: 2, tag: "Luyện từ & câu", q: "Câu 'Tuy trời mưa rất to nhưng bạn Minh vẫn đi học đúng giờ' là loại câu gì?", options: ["Câu ghép (biểu thị quan hệ tương phản)", "Câu đơn", "Câu cảm thán", "Câu khiến"], correct: 0, explain: "Câu có 2 cụm C–V nối bằng cặp kết từ 'Tuy ... nhưng ...' → câu ghép tương phản." },
+    { hk: 2, tag: "Luyện từ & câu", q: "Cặp kết từ nào thích hợp điền vào chỗ trống: '______ Nam chăm chỉ ôn bài ______ bạn ấy đạt điểm 10.'?", options: ["Vì ... nên ...", "Tuy ... nhưng ...", "Mặc dù ... nhưng ...", "Không những ... mà còn ..."], correct: 0, explain: "Hai vế có quan hệ nguyên nhân – kết quả → dùng cặp 'Vì ... nên ...'." },
+    { hk: 2, tag: "Luyện từ & câu", q: "Câu 'Mặt trời từ từ nhô lên sau rặng tre, những tia nắng sớm dịu dàng đánh thức cả khu vườn' có mấy vế câu ghép?", options: ["2 vế câu", "1 vế câu", "3 vế câu", "4 vế câu"], correct: 0, explain: "Vế 1: Mặt trời / từ từ nhô lên...; Vế 2: những tia nắng sớm / dịu dàng đánh thức..." },
+    { hk: 2, tag: "Luyện từ & câu", q: "Dấu gạch ngang trong đoạn đối thoại đứng ở đầu dòng có tác dụng gì?", options: ["Đánh dấu chỗ bắt đầu lời nói của nhân vật trong đối thoại", "Kết thúc câu hỏi", "Ngăn cách các vế câu ghép", "Thay cho dấu chấm"], correct: 0, explain: "Đầu dòng đối thoại dùng dấu gạch ngang báo hiệu lời nói trực tiếp của nhân vật." },
+    { hk: 2, tag: "Tập làm văn", q: "Bài văn tả người thường gồm 3 phần theo trình tự nào?", options: ["Mở bài – Thân bài (tả ngoại hình, hoạt động/tính cách) – Kết bài", "Chỉ tả ngoại hình rồi kết thúc", "Chỉ kể chuyện không tả", "Kết bài rồi mới mở bài"], correct: 0, explain: "Bố cục chuẩn gồm Mở bài, Thân bài (ngoại hình + tính tình/hoạt động), Kết bài." }
+  ],
+
+  kh5: [
+    { hk: 1, tag: "Chất & Năng lượng", q: "Đất trồng gồm những thành phần chính nào?", options: ["Chất khoáng, chất hữu cơ (mùn), nước và không khí", "Chỉ có cát và sỏi", "Chỉ có nước và muối", "Chỉ có không khí"], correct: 0, explain: "Đất gồm chất khoáng, mùn (chất hữu cơ), nước và không khí giúp cây phát triển." },
+    { hk: 1, tag: "Chất & Năng lượng", q: "Vật liệu nào sau đây DẪN ĐIỆN tốt?", options: ["Đồng, nhôm, sắt", "Nhựa", "Cao su", "Thủy tinh khô"], correct: 0, explain: "Kim loại (đồng, nhôm, sắt) dẫn điện tốt; nhựa, cao su, gỗ khô là vật cách điện." },
+    { hk: 1, tag: "Chất & Năng lượng", q: "Hành động nào sau đây giúp sử dụng điện AN TOÀN?", options: ["Không chạm tay ướt vào ổ cắm điện, không thả diều gần đường dây cao thế", "Dùng tay ướt bật công tắc điện", "Chơi đùa gần trạm biến áp", "Cắm nhiều thiết bị công suất lớn vào một ổ cũ bị hở"], correct: 0, explain: "Nước dẫn điện nên tuyệt đối không chạm tay ướt vào ổ cắm hay dây điện." },
+    { hk: 2, tag: "Thực vật & Động vật", q: "Hạt nảy mầm cần những điều kiện nào?", options: ["Độ ẩm (nước), nhiệt độ thích hợp và không khí (oxygen)", "Chỉ cần ánh sáng mạnh, không cần nước", "Nhiệt độ dưới 0°C", "Ngâm ngập hoàn toàn trong dầu"], correct: 0, explain: "Hạt cần đủ nước ẩm, không khí và nhiệt độ thích hợp để nảy mầm." },
+    { hk: 2, tag: "Con người & Sức khỏe", q: "Vi khuẩn có ích giúp con người chế biến loại thực phẩm nào sau đây?", options: ["Sữa chua, dưa muối, kim chi", "Làm ôi thiu thức ăn", "Gây sâu răng", "Gây bệnh tiêu chảy"], correct: 0, explain: "Vi khuẩn lactic lên men sữa tạo sữa chua, lên men rau củ tạo dưa muối." },
+    { hk: 2, tag: "Môi trường", q: "Biện pháp nào góp phần bảo vệ môi trường đất và chống xói mòn hiệu quả nhất?", options: ["Trồng cây gây rừng, phủ xanh đồi trọc và không xả rác thải nhựa bừa bãi", "Chặt phá rừng làm nương rẫy", "Đổ hóa chất trực tiếp xuống đất", "Đốt rác thải nhựa ngoài trời"], correct: 0, explain: "Rễ cây giữ đất chống xói mòn và hạn chế rác thải nhựa bảo vệ đất." }
+  ],
+
+  sudia5: [
+    { hk: 1, tag: "Địa lí VN", q: "Phần đất liền nước ta giáp với những quốc gia nào?", options: ["Trung Quốc (Bắc), Lào và Cam-pu-chia (Tây)", "Thái Lan và Mi-an-ma", "Nhật Bản và Hàn Quốc", "Phi-líp-pin và In-đô-nê-xi-a"], correct: 0, explain: "Việt Nam tiếp giáp Trung Quốc ở phía Bắc, Lào và Cam-pu-chia ở phía Tây." },
+    { hk: 1, tag: "Địa lí VN", q: "Đỉnh núi cao nhất Việt Nam ('Nóc nhà Đông Dương', cao 3.143 m) có tên là gì?", options: ["Đỉnh Phan-xi-păng (dãy Hoàng Liên Sơn)", "Đỉnh Ngọc Linh", "Đỉnh Ba Vì", "Đỉnh Lang Biang"], correct: 0, explain: "Đỉnh Phan-xi-păng thuộc dãy Hoàng Liên Sơn (Lào Cai) là đỉnh núi cao nhất nước ta." },
+    { hk: 1, tag: "Lịch sử VN", q: "Vua Hùng dựng nên nhà nước đầu tiên của dân tộc ta có tên là gì?", options: ["Nước Văn Lang", "Nước Âu Lạc", "Nước Đại Việt", "Nước Vạn Xuân"], correct: 0, explain: "Các vua Hùng dựng nước Văn Lang, đóng đô ở Phong Châu (Phú Thọ)." },
+    { hk: 2, tag: "Lịch sử VN", q: "Ngày 2/9/1945, tại Quảng trường Ba Đình (Hà Nội), Chủ tịch Hồ Chí Minh đã đọc văn kiện lịch sử nào?", options: ["Tuyên ngôn Độc lập (khai sinh nước Việt Nam Dân chủ Cộng hòa)", "Chiếu dời đô", "Bình Ngô đại cáo", "Hịch tướng sĩ"], correct: 0, explain: "Ngày 2/9/1945 là ngày Quốc khánh nước Cộng hòa Xã hội Chủ nghĩa Việt Nam." },
+    { hk: 2, tag: "Lịch sử VN", q: "Chiến thắng lịch sử 'lừng lẫy năm châu, chấn động địa cầu' ngày 7/5/1954 là chiến thắng nào?", options: ["Chiến thắng Điện Biên Phủ", "Chiến thắng Bạch Đằng", "Chiến thắng Chi Lăng", "Chiến thắng Ngọc Hồi – Đống Đa"], correct: 0, explain: "Chiến thắng Điện Biên Phủ (7/5/1954) kết thúc thắng lợi cuộc kháng chiến chống thực dân Pháp." },
+    { hk: 2, tag: "Lịch sử VN", q: "Ngày 30/4/1975 đánh dấu sự kiện lịch sử trọng đại nào của dân tộc Việt Nam?", options: ["Giải phóng hoàn toàn miền Nam, thống nhất đất nước", "Cách mạng tháng Tám thành công", "Thành lập Đảng Cộng sản Việt Nam", "Chiến thắng Điện Biên Phủ trên không"], correct: 0, explain: "Chiến dịch Hồ Chí Minh toàn thắng ngày 30/4/1975 đã thống nhất non sông." }
+  ],
+
+  // -------------------- LỚP 3 (lop3) --------------------
+  anh3: [
+    { hk: 1, tag: "Giao tiếp", q: "Mai: 'How old are you?' — Nam: '______'", options: ["I'm eight years old.", "I'm fine, thank you.", "My name is Nam.", "Nice to meet you."], correct: 0, explain: "'How old are you?' dùng để hỏi tuổi → trả lời 'I'm + số tuổi + years old'." },
+    { hk: 1, tag: "Từ vựng", q: "Touch your ______! (Chạm vào mũi của bạn!)", options: ["nose", "hand", "eye", "ear"], correct: 0, explain: "nose = mũi, eye = mắt, ear = tai, hand = bàn tay." },
+    { hk: 1, tag: "Ngữ pháp", q: "Is this your school bag? — Yes, ______.", options: ["it is", "it isn't", "I am", "they are"], correct: 0, explain: "Câu hỏi 'Is this...?' trả lời khẳng định là 'Yes, it is'." },
+    { hk: 1, tag: "Từ vựng", q: "What colour is the sky on a sunny day? — It is ______.", options: ["blue", "black", "brown", "purple"], correct: 0, explain: "Bầu trời ngày nắng có màu xanh da trời (blue)." },
+    { hk: 1, tag: "Ngữ pháp", q: "I like ______ badminton at break time.", options: ["playing", "play", "plays", "played"], correct: 0, explain: "Cấu trúc nói sở thích lớp 3: I like + V-ing (playing badminton)." },
+    { hk: 2, tag: "Từ vựng", q: "My mother works in a hospital. She helps sick people. She is a ______.", options: ["doctor", "teacher", "farmer", "driver"], correct: 0, explain: "Làm việc ở bệnh viện, khám chữa bệnh là bác sĩ (doctor)." },
+    { hk: 2, tag: "Ngữ pháp", q: "Where are the books? — ______ on the desk.", options: ["They are", "It is", "He is", "She is"], correct: 0, explain: "'the books' là số nhiều → dùng 'They are'." },
+    { hk: 2, tag: "Giao tiếp", q: "Waiter: 'Would you like some milk?' — Linh: '______'", options: ["Yes, please.", "I have two cats.", "It's in the kitchen.", "He is my father."], correct: 0, explain: "Đồng ý lời mời đồ ăn/uống 'Would you like...?' dùng 'Yes, please.'." },
+    { hk: 2, tag: "Ngữ pháp", q: "What are you doing, Phong? — I ______ a picture.", options: ["am drawing", "draw", "draws", "is drawing"], correct: 0, explain: "Hỏi hành động đang diễn ra → I am + V-ing (am drawing)." },
+    { hk: 2, tag: "Từ vựng", q: "I have two ______ and a parrot at home.", options: ["goldfish", "tables", "rulers", "bedrooms"], correct: 0, explain: "goldfish (cá vàng) và parrot (vẹt) đều là thú cưng (pets)." }
+  ],
+
+  tv3: [
+    { hk: 1, tag: "Từ & Câu", q: "Nhóm từ nào sau đây toàn là TỪ CHỈ HOẠT ĐỘNG?", options: ["chạy, nhảy, viết, đọc", "bàn, ghế, sách, vở", "xanh, đỏ, cao, thấp", "mèo, chó, chim, cá"], correct: 0, explain: "chạy, nhảy, viết, đọc là các từ chỉ hoạt động (động từ)." },
+    { hk: 1, tag: "Từ & Câu", q: "Nhóm từ nào sau đây toàn là TỪ CHỈ ĐẶC ĐIỂM?", options: ["hiền lành, chăm chỉ, rực rỡ", "thầy giáo, học sinh, bảng đen", "học bài, quét nhà, đá bóng", "cây bàng, hoa phượng, sân trường"], correct: 0, explain: "hiền lành, chăm chỉ, rực rỡ nêu đặc điểm, tính chất (tính từ)." },
+    { hk: 1, tag: "Biện pháp tu từ", q: "Câu 'Đôi mắt bé tròn xoe như hai hòn bi ve' có hình ảnh so sánh nào?", options: ["So sánh đôi mắt bé với hai hòn bi ve", "So sánh bé với hòn bi", "Không có so sánh", "Nhân hóa hòn bi"], correct: 0, explain: "Từ so sánh 'như' đối chiếu 'đôi mắt bé' với 'hai hòn bi ve'." },
+    { hk: 1, tag: "Chính tả", q: "Điền 'ch' hoặc 'tr' vào chỗ trống: 'bầu ...ời xanh trong'", options: ["tr (bầu trời)", "ch (bầu chời)", "s (bầu sời)", "x (bầu xời)"], correct: 0, explain: "Chính tả đúng là 'bầu trời'." },
+    { hk: 2, tag: "Từ & Câu", q: "Câu 'Ôi, bông hoa hồng này đẹp quá!' thuộc kiểu câu nào?", options: ["Câu cảm (bộc lộ cảm xúc)", "Câu hỏi", "Câu kể", "Câu khiến"], correct: 0, explain: "Có từ cảm thán 'Ôi', 'quá' và dấu chấm than (!) ở cuối câu." },
+    { hk: 2, tag: "Từ & Câu", q: "Câu 'Con hãy giữ gìn sách vở thật cẩn thận nhé!' thuộc kiểu câu nào?", options: ["Câu khiến (nêu lời khuyên, yêu cầu)", "Câu hỏi", "Câu kể", "Câu cảm"], correct: 0, explain: "Có từ 'hãy', 'nhé' nêu lời khuyên nhủ/yêu cầu → câu khiến." },
+    { hk: 2, tag: "Dấu câu", q: "Dấu hai chấm trong câu 'Trong cặp em có nhiều đồ dùng học tập: sách, vở, bút chì, thước kẻ.' dùng để làm gì?", options: ["Báo hiệu bộ phận liệt kê đứng sau", "Kết thúc câu hỏi", "Thay thế dấu phẩy", "Tách chủ ngữ và vị ngữ"], correct: 0, explain: "Dấu hai chấm báo hiệu phần liệt kê các đồ dùng học tập theo sau." }
+  ],
+
+  tnxh3: [
+    { hk: 1, tag: "Gia đình & Trường học", q: "Khi xảy ra cháy nhỏ trong nhà, việc ĐẦU TIÊN em cần làm là gì?", options: ["Bình tĩnh hô to báo người lớn, tìm lối thoát an toàn và gọi 114", "Trốn vào trong tủ quần áo", "Chạy đi tìm đồ chơi mang theo", "Đứng yên nhìn ngọn lửa"], correct: 0, explain: "Luôn ưu tiên thoát nạn an toàn, báo người lớn và gọi cứu hỏa 114." },
+    { hk: 1, tag: "Cơ thể người", q: "Cơ quan nào trong cơ thể giúp bơm máu đi nuôi khắp các bộ phận?", options: ["Tim (thuộc cơ quan tuần hoàn)", "Dạ dày", "Phổi", "Xương sọ"], correct: 0, explain: "Tim co bóp đều đặn đẩy máu đi khắp cơ thể qua hệ mạch máu." },
+    { hk: 2, tag: "Thực vật & Động vật", q: "Bộ phận nào của cây giúp giữ cây đứng vững và hút nước từ đất?", options: ["Rễ cây", "Hoa", "Quả", "Hạt"], correct: 0, explain: "Rễ cây bám chặt vào đất giúp giữ cây và hút nước, chất khoáng." },
+    { hk: 2, tag: "Trái Đất & Bầu trời", q: "Trái Đất tự quay quanh trục của nó một vòng hết khoảng bao nhiêu thời gian?", options: ["24 giờ (1 ngày đêm)", "365 ngày (1 năm)", "30 ngày (1 tháng)", "7 ngày (1 tuần)"], correct: 0, explain: "Trái Đất tự quay 1 vòng quanh trục mất 24 giờ, sinh ra ngày và đêm." },
+    { hk: 2, tag: "Trái Đất & Bầu trời", q: "Mặt Trời mọc ở hướng nào và lặn ở hướng nào?", options: ["Mọc ở hướng Đông, lặn ở hướng Tây", "Mọc ở hướng Tây, lặn ở hướng Đông", "Mọc ở hướng Bắc, lặn ở hướng Nam", "Mọc ở hướng Nam, lặn ở hướng Bắc"], correct: 0, explain: "Hằng ngày ta thấy Mặt Trời mọc ở hướng Đông và lặn ở hướng Tây." }
+  ],
+
+  // -------------------- LỚP 1 (lop1) --------------------
+  anh1: [
+    { hk: 1, tag: "Chữ cái & Từ vựng", q: "Quả táo trong tiếng Anh là gì?", options: ["Apple", "Ball", "Cat", "Dog"], correct: 0, explain: "Apple = quả táo." },
+    { hk: 1, tag: "Từ vựng", q: "Con mèo trong tiếng Anh đọc là gì?", options: ["Cat", "Dog", "Duck", "Fish"], correct: 0, explain: "Cat = con mèo, Dog = con chó, Duck = con vịt." },
+    { hk: 1, tag: "Số đếm", q: "Số 5 trong tiếng Anh viết là gì?", options: ["Five", "Four", "Six", "Three"], correct: 0, explain: "1-one, 2-two, 3-three, 4-four, 5-five." },
+    { hk: 1, tag: "Màu sắc", q: "Màu đỏ trong tiếng Anh là gì?", options: ["Red", "Blue", "Yellow", "Green"], correct: 0, explain: "Red = đỏ, Blue = xanh dương, Yellow = vàng, Green = xanh lá." },
+    { hk: 2, tag: "Giao tiếp", q: "Khi gặp cô giáo buổi sáng, con nói câu gì?", options: ["Good morning!", "Goodbye!", "Good night!", "Thank you!"], correct: 0, explain: "Good morning! = Chào buổi sáng!" },
+    { hk: 2, tag: "Từ vựng", q: "Quyển sách trong tiếng Anh là gì?", options: ["Book", "Pen", "Bag", "Hat"], correct: 0, explain: "Book = quyển sách, Pen = bút mực, Bag = cặp sách." },
+    { hk: 2, tag: "Số đếm", q: "Số 10 trong tiếng Anh viết là gì?", options: ["Ten", "Eight", "Nine", "Seven"], correct: 0, explain: "Ten = 10." },
+    { hk: 2, tag: "Gia đình", q: "'Mother' nghĩa là ai trong gia đình?", options: ["Mẹ", "Bố", "Anh trai", "Ông nội"], correct: 0, explain: "Mother = Mẹ, Father = Bố." }
+  ],
+
+  tv1: [
+    { hk: 1, tag: "Đánh vần", q: "Tiếng 'bà' gồm âm đầu và vần nào ghép lại?", options: ["Âm đầu b + âm a + thanh huyền", "Âm đầu c + âm a + thanh sắc", "Âm đầu b + âm o + thanh huyền", "Âm đầu m + âm a + thanh nặng"], correct: 0, explain: "b - a - ba - huyền - bà." },
+    { hk: 1, tag: "Chính tả", q: "Âm 'cờ' viết là 'k' khi đứng trước những âm nào?", options: ["i, e, ê", "a, o, ô", "u, ư, ơ", "a, ă, â"], correct: 0, explain: "Quy tắc chính tả lớp 1: k, gh, ngh luôn đứng trước i, e, ê." },
+    { hk: 1, tag: "Chính tả", q: "Từ nào dưới đây viết ĐÚNG chính tả?", options: ["con kiến", "con ciến", "cái céo", "con ghà"], correct: 0, explain: "Trước 'iê' viết là 'k' (con kiến); trước 'a' viết 'g' (con gà)." },
+    { hk: 1, tag: "Từ ngữ", q: "Từ nào chỉ tên CON VẬT?", options: ["con thỏ", "cái bàn", "quả cam", "bông hoa"], correct: 0, explain: "'con thỏ' là từ chỉ con vật." },
+    { hk: 2, tag: "Chính tả", q: "Điền 'ng' hoặc 'ngh' vào chỗ trống: 'lắng ...e cô giảng bài'", options: ["ngh (lắng nghe)", "ng (lắng nge)", "g (lắng ge)", "gh (lắng ghe)"], correct: 0, explain: "Trước âm 'e' phải viết là 'ngh' → lắng nghe." },
+    { hk: 2, tag: "Chính tả", q: "Điền 'g' hoặc 'gh' vào chỗ trống: 'cái ...ế gỗ'", options: ["gh (cái ghế)", "g (cái gế)", "k (cái kế)", "c (cái cế)"], correct: 0, explain: "Trước âm 'ê' phải viết là 'gh' → cái ghế." },
+    { hk: 2, tag: "Đọc hiểu", q: "Khi nhận được quà từ ông bà, con nên nói lời nào cho lễ phép?", options: ["Cháu xin cảm ơn ông bà ạ!", "Đưa đây cho cháu!", "Cháu không cần đâu!", "Im lặng cầm đi"], correct: 0, explain: "Khi được tặng quà, bé ngoan luôn nói lời cảm ơn lễ phép." }
+  ],
+
+  tnxh1: [
+    { hk: 1, tag: "An toàn", q: "Khi đi qua đường có đèn tín hiệu giao thông, đèn màu nào báo hiệu ĐƯỢC PHÉP đi?", options: ["Đèn xanh", "Đèn đỏ", "Đèn vàng nhấp nháy", "Khi đèn tắt"], correct: 0, explain: "Đèn đỏ dừng lại, đèn xanh được đi đúng phần đường dành cho người đi bộ." },
+    { hk: 1, tag: "Sức khỏe", q: "Để răng luôn trắng khỏe và không bị sâu răng, em cần làm gì mỗi ngày?", options: ["Đánh răng ít nhất 2 lần/ngày (sáng sau khi ngủ dậy và tối trước khi đi ngủ)", "Ăn thật nhiều kẹo trước khi ngủ", "Không cần đánh răng buổi tối", "Chỉ súc miệng bằng nước ngọt"], correct: 0, explain: "Đánh răng sáng và tối giúp loại bỏ mảng bám, phòng chống sâu răng." },
+    { hk: 2, tag: "Thiên nhiên", q: "Con vật nào dưới đây sống DƯỚI NƯỚC và bơi bằng vây?", options: ["Con cá", "Con gà", "Con mèo", "Con chim sẻ"], correct: 0, explain: "Cá sống dưới nước, thở bằng mang và bơi bằng vây." },
+    { hk: 2, tag: "Thời tiết", q: "Vào mùa đông trời lạnh, em nên mặc trang phục như thế nào khi đi học?", options: ["Mặc áo ấm, quàng khăn, đi tất đầy đủ", "Mặc áo ba lỗ mỏng", "Không cần mặc áo khoác", "Đi chân đất"], correct: 0, explain: "Giữ ấm cơ thể vào mùa đông giúp phòng tránh cảm lạnh." }
+  ]
+};
+
+// Parametric Math Generator for Grade 1 (toan1) & Grade 3 (toan3)
+function generateParametricMathLop13(subId, hkMode, rng, examNo, targetCount = 15) {
+  const out = [];
+  const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const numOpts = (ans, step = 1, minVal = 0) => {
+    const set = new Set([ans]);
+    const deltas = [-3*step, -2*step, -step, step, 2*step, 3*step, 10, -10];
+    let guard = 0;
+    while (set.size < 4 && guard < 40) {
+      guard++;
+      const d = deltas[Math.floor(rng() * deltas.length)];
+      const cand = ans + d;
+      if (cand >= minVal && cand !== ans) set.add(cand);
+    }
+    let fill = ans + 1;
+    while (set.size < 4) { if (fill >= minVal) set.add(fill); fill++; }
+    return Array.from(set).map(String);
+  };
+
+  const wantHk1 = hkMode === "1" || hkMode === "all";
+  const wantHk2 = hkMode === "2" || hkMode === "all";
+  let idx = 0;
+
+  while (out.length < targetCount && idx < targetCount * 4) {
+    idx++;
+    const useHk2 = (wantHk1 && wantHk2) ? (idx % 2 === 0) : wantHk2;
+
+    if (subId === "toan1") {
+      if (!useHk2) {
+        // Lớp 1 HK1: Cộng trừ phạm vi 10, so sánh, tìm số liền trước/sau, bài toán lời văn
+        const t = idx % 5;
+        if (t === 0) {
+          const a = randInt(1, 7), b = randInt(1, 10 - a), ans = a + b;
+          out.push({ id: `m1_1_${examNo}_${idx}`, hk: 1, tag: "Tính nhẩm", q: `Tính kết quả phép cộng: ${a} + ${b} = ?`, options: numOpts(ans, 1, 0), correct: 0, explain: `${a} + ${b} = ${ans}.` });
+        } else if (t === 1) {
+          const a = randInt(4, 10), b = randInt(1, a), ans = a - b;
+          out.push({ id: `m1_2_${examNo}_${idx}`, hk: 1, tag: "Tính nhẩm", q: `Tính kết quả phép trừ: ${a} - ${b} = ?`, options: numOpts(ans, 1, 0), correct: 0, explain: `${a} - ${b} = ${ans}.` });
+        } else if (t === 2) {
+          const a = randInt(2, 5), b = randInt(1, 4), c = randInt(1, a + b - 1), ans = a + b - c;
+          out.push({ id: `m1_3_${examNo}_${idx}`, hk: 1, tag: "Biểu thức", q: `Tính: ${a} + ${b} - ${c} = ?`, options: numOpts(ans, 1, 0), correct: 0, explain: `${a} + ${b} = ${a+b}; ${a+b} - ${c} = ${ans}.` });
+        } else if (t === 3) {
+          const n = randInt(2, 9);
+          const askNext = idx % 2 === 0;
+          const ans = askNext ? n + 1 : n - 1;
+          out.push({ id: `m1_4_${examNo}_${idx}`, hk: 1, tag: "Số học", q: askNext ? `Số liền sau của số ${n} là số nào?` : `Số liền trước của số ${n} là số nào?`, options: numOpts(ans, 1, 0), correct: 0, explain: askNext ? `Số liền sau của ${n} là ${n} + 1 = ${ans}.` : `Số liền trước của ${n} là ${n} - 1 = ${ans}.` });
+        } else {
+          const a = randInt(3, 6), b = randInt(2, 10 - a), ans = a + b;
+          out.push({ id: `m1_5_${examNo}_${idx}`, hk: 1, tag: "Toán lời văn", q: `Lan có ${a} bông hoa, mẹ cho Lan thêm ${b} bông hoa nữa. Hỏi Lan có tất cả bao nhiêu bông hoa?`, options: numOpts(ans, 1, 1).map(v => v + " bông hoa"), correct: 0, explain: `Số bông hoa Lan có tất cả là: ${a} + ${b} = ${ans} (bông hoa).` });
+        }
+      } else {
+        // Lớp 1 HK2: Phạm vi 100 (không nhớ), chục và đơn vị, cm, bài toán lời văn
+        const t = idx % 5;
+        if (t === 0) {
+          const a1 = randInt(1, 5), a2 = randInt(0, 5), b1 = randInt(1, 9 - a1), b2 = randInt(1, 9 - a2);
+          const a = a1 * 10 + a2, b = b1 * 10 + b2, ans = a + b;
+          out.push({ id: `m1_6_${examNo}_${idx}`, hk: 2, tag: "Tính toán", q: `Đặt tính rồi tính: ${a} + ${b} = ?`, options: numOpts(ans, 1, 10), correct: 0, explain: `${a} + ${b} = ${ans}.` });
+        } else if (t === 1) {
+          const a1 = randInt(4, 9), a2 = randInt(3, 9), b1 = randInt(1, a1 - 1), b2 = randInt(1, a2);
+          const a = a1 * 10 + a2, b = b1 * 10 + b2, ans = a - b;
+          out.push({ id: `m1_7_${examNo}_${idx}`, hk: 2, tag: "Tính toán", q: `Tính: ${a} - ${b} = ?`, options: numOpts(ans, 1, 1), correct: 0, explain: `${a} - ${b} = ${ans}.` });
+        } else if (t === 2) {
+          const chuc = randInt(2, 9), dv = randInt(1, 9), ans = chuc * 10 + dv;
+          out.push({ id: `m1_8_${examNo}_${idx}`, hk: 2, tag: "Cấu tạo số", q: `Số gồm ${chuc} chục và ${dv} đơn vị là số nào?`, options: [String(ans), String(dv * 10 + chuc), String(ans + 10), String(Math.max(1, ans - 1))], correct: 0, explain: `${chuc} chục và ${dv} đơn vị viết là ${ans}.` });
+        } else if (t === 3) {
+          const a = randInt(12, 45), b = randInt(10, 32), ans = a + b;
+          out.push({ id: `m1_9_${examNo}_${idx}`, hk: 2, tag: "Đo lường", q: `Sợi dây thứ nhất dài ${a} cm, sợi dây thứ hai dài ${b} cm. Cả hai sợi dây dài bao nhiêu xăng-ti-mét?`, options: numOpts(ans, 1, 10).map(v => v + " cm"), correct: 0, explain: `${a} cm + ${b} cm = ${ans} cm.` });
+        } else {
+          const total = randInt(35, 68), sold = randInt(11, 24), ans = total - sold;
+          out.push({ id: `m1_10_${examNo}_${idx}`, hk: 2, tag: "Toán lời văn", q: `Cửa hàng có ${total} quả bóng bay, đã bán đi ${sold} quả. Hỏi cửa hàng còn lại bao nhiêu quả bóng bay?`, options: numOpts(ans, 1, 1).map(v => v + " quả"), correct: 0, explain: `Số quả bóng còn lại là: ${total} - ${sold} = ${ans} (quả).` });
+        }
+      }
+    } else if (subId === "toan3") {
+      if (!useHk2) {
+        // Lớp 3 HK1: Nhân chia 6-9, giá trị biểu thức, chu vi HCN/HV, gấp/giảm số lần, bài toán 2 bước
+        const t = idx % 5;
+        if (t === 0) {
+          const a = randInt(6, 9), b = randInt(3, 9), ans = a * b;
+          out.push({ id: `m3_1_${examNo}_${idx}`, hk: 1, tag: "Bảng nhân", q: `Tính nhẩm: ${a} × ${b} = ?`, options: numOpts(ans, a, 6), correct: 0, explain: `${a} × ${b} = ${ans}.` });
+        } else if (t === 1) {
+          const a = randInt(15, 60), b = randInt(4, 9), c = randInt(3, 8), ans = a + b * c;
+          out.push({ id: `m3_2_${examNo}_${idx}`, hk: 1, tag: "Biểu thức", q: `Tính giá trị biểu thức: ${a} + ${b} × ${c}`, options: numOpts(ans, 2, 10), correct: 0, explain: `Nhân trước cộng sau: ${b} × ${c} = ${b*c}; ${a} + ${b*c} = ${ans}.` });
+        } else if (t === 2) {
+          const dai = randInt(8, 22), rong = randInt(4, dai - 2), ans = (dai + rong) * 2;
+          out.push({ id: `m3_3_${examNo}_${idx}`, hk: 1, tag: "Hình học", q: `Tính chu vi hình chữ nhật có chiều dài ${dai} cm và chiều rộng ${rong} cm.`, options: numOpts(ans, 2, 10).map(v => v + " cm"), correct: 0, explain: `Chu vi HCN = (${dai} + ${rong}) × 2 = ${ans} cm.` });
+        } else if (t === 3) {
+          const div = randInt(6, 9), q = randInt(4, 9), rem = randInt(1, div - 1), n = div * q + rem;
+          out.push({ id: `m3_4_${examNo}_${idx}`, hk: 1, tag: "Phép chia có dư", q: `Phép chia ${n} : ${div} có số dư bằng bao nhiêu?`, options: numOpts(rem, 1, 0), correct: 0, explain: `${n} = ${div} × ${q} + ${rem} → thương là ${q}, số dư là ${rem}.` });
+        } else {
+          const a = randInt(12, 35), k = randInt(3, 6), ans = a + a * k;
+          out.push({ id: `m3_5_${examNo}_${idx}`, hk: 1, tag: "Giải toán 2 bước", q: `Ngăn trên có ${a} quyển sách, ngăn dưới có số sách gấp ${k} lần ngăn trên. Hỏi cả hai ngăn có bao nhiêu quyển sách?`, options: numOpts(ans, 5, 20).map(v => v + " quyển"), correct: 0, explain: `Ngăn dưới: ${a} × ${k} = ${a*k}. Cả hai ngăn: ${a} + ${a*k} = ${ans} quyển.` });
+        }
+      } else {
+        // Lớp 3 HK2: Diện tích HCN/HV, nhân chia số 4 chữ số, rút về đơn vị, số đến 100.000
+        const t = idx % 5;
+        if (t === 0) {
+          const dai = randInt(7, 18), rong = randInt(3, 9), ans = dai * rong;
+          out.push({ id: `m3_6_${examNo}_${idx}`, hk: 2, tag: "Diện tích", q: `Tính diện tích hình chữ nhật có chiều dài ${dai} cm và chiều rộng ${rong} cm.`, options: numOpts(ans, 3, 6).map(v => v + " cm²"), correct: 0, explain: `Diện tích HCN = ${dai} × ${rong} = ${ans} cm².` });
+        } else if (t === 1) {
+          const canh = randInt(5, 14), ans = canh * canh;
+          out.push({ id: `m3_7_${examNo}_${idx}`, hk: 2, tag: "Diện tích", q: `Một hình vuông có cạnh dài ${canh} cm. Diện tích hình vuông đó là bao nhiêu?`, options: numOpts(ans, 4, 9).map(v => v + " cm²"), correct: 0, explain: `Diện tích hình vuông = ${canh} × ${canh} = ${ans} cm².` });
+        } else if (t === 2) {
+          const a = randInt(1200, 4500), b = randInt(1100, 3900), ans = a + b;
+          out.push({ id: `m3_8_${examNo}_${idx}`, hk: 2, tag: "Số đến 100.000", q: `Tính tổng: ${a.toLocaleString("vi-VN")} + ${b.toLocaleString("vi-VN")} = ?`, options: numOpts(ans, 100, 1000).map(v => Number(v).toLocaleString("vi-VN")), correct: 0, explain: `${a} + ${b} = ${ans}.` });
+        } else if (t === 3) {
+          const unit = randInt(4, 12), n1 = randInt(3, 6), n2 = randInt(4, 9), ans = unit * n2;
+          out.push({ id: `m3_9_${examNo}_${idx}`, hk: 2, tag: "Rút về đơn vị", q: `Có ${unit * n1} cái bánh xếp đều vào ${n1} hộp. Hỏi ${n2} hộp như thế có bao nhiêu cái bánh?`, options: numOpts(ans, 2, 5).map(v => v + " cái bánh"), correct: 0, explain: `1 hộp có ${unit*n1} : ${n1} = ${unit} cái. ${n2} hộp có ${unit} × ${n2} = ${ans} cái bánh.` });
+        } else {
+          const a = randInt(102, 415), k = randInt(2, 6), ans = a * k;
+          out.push({ id: `m3_10_${examNo}_${idx}`, hk: 2, tag: "Phép nhân", q: `Tính tích: ${a} × ${k} = ?`, options: numOpts(ans, 10, 100), correct: 0, explain: `${a} × ${k} = ${ans}.` });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// Parametric KHTN 7 Calculation Questions (Speed, Distance, Time, Reflection, Frequency)
+function generateParametricKhtn7(hkMode, rng, examNo, targetCount = 8) {
+  if (hkMode === "2") return [];
+  const out = [];
+  const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const numOpts = (ans, step = 2, minVal = 1) => {
+    const s = new Set([ans]);
+    [-2*step, -step, step, 2*step, 3*step].forEach(d => { if (s.size < 4 && ans + d >= minVal) s.add(ans + d); });
+    let f = ans + 1; while (s.size < 4) { s.add(f++); }
+    return Array.from(s);
+  };
+  for (let i = 0; i < targetCount; i++) {
+    const t = i % 4;
+    if (t === 0) {
+      const v = randInt(3, 12) * 5; // km/h
+      const hours = randInt(2, 4);
+      const s = v * hours;
+      out.push({ id: `kh7_v_${examNo}_${i}`, hk: 1, tag: "Tính tốc độ", q: `Một người đi xe đạp đi được quãng đường ${s} km trong ${hours} giờ. Tốc độ trung bình của người đó là bao nhiêu?`, options: numOpts(v, 5, 5).map(x => x + " km/h"), correct: 0, explain: `v = s / t = ${s} / ${hours} = ${v} km/h.` });
+    } else if (t === 1) {
+      const vms = randInt(5, 20);
+      const vkmh = Math.round(vms * 3.6);
+      out.push({ id: `kh7_conv_${examNo}_${i}`, hk: 1, tag: "Đổi đơn vị", q: `Một ô tô chạy với tốc độ ${vms} m/s tương đương với bao nhiêu km/h?`, options: numOpts(vkmh, 6, 10).map(x => x + " km/h"), correct: 0, explain: `Đổi m/s sang km/h nhân với 3,6: ${vms} × 3,6 = ${vkmh} km/h.` });
+    } else if (t === 2) {
+      const freq = randInt(10, 40) * 5;
+      const sec = randInt(2, 5);
+      const total = freq * sec;
+      out.push({ id: `kh7_f_${examNo}_${i}`, hk: 1, tag: "Tần số âm", q: `Một vật thực hiện được ${total} dao động trong ${sec} giây. Tần số dao động của vật là bao nhiêu?`, options: numOpts(freq, 10, 10).map(x => x + " Hz"), correct: 0, explain: `Tần số f = số dao động / thời gian = ${total} / ${sec} = ${freq} Hz.` });
+    } else {
+      const angle = randInt(20, 70);
+      const refl = angle;
+      out.push({ id: `kh7_ang_${examNo}_${i}`, hk: 1, tag: "Phản xạ ánh sáng", q: `Chiếu một tia sáng tới gương phẳng với góc tới i = ${angle}°. Góc phản xạ i' bằng bao nhiêu độ?`, options: numOpts(refl, 5, 5).map(x => x + "°"), correct: 0, explain: `Theo định luật phản xạ ánh sáng, góc phản xạ bằng góc tới: i' = i = ${angle}°.` });
+    }
+  }
+  return out;
+}
+
 function generateSubject500Exam(profile, sub, hkMode, examNo, count, shuffleQ, shuffleOpt) {
   const safeExamNo = Math.max(1, Math.min(500, Number(examNo) || 1));
   const seed = hashStr32(`${profile}|${sub.id}|hk${hkMode}|EXAM_${safeExamNo}`);
   const rng = mulberry32(seed);
   const u = store.profiles[profile];
 
-  // Filter helper matching requested semester (with automatic fallback if a subject like van7 only has HK2)
+  // Filter helper matching requested semester
   const filterSem = (arr) => {
     if (!arr || !arr.length) return [];
     if (hkMode === "all") return [...arr];
@@ -17292,166 +17670,77 @@ function generateSubject500Exam(profile, sub, hkMode, examNo, count, shuffleQ, s
     bank.push(qObj);
   };
 
-  // Layer 1: Parametric Math questions (fresh per examNo, scaled to requested count!)
   const isAllMode = Number(count) === 0;
+  const wantCount = isAllMode ? 60 : Math.max(10, Number(count) || 15);
+
+  // Layer 1: Authentic Semester Exam Bank (Real exam questions: Phonetics, Grammar, Reading, Science, History, etc.)
+  const realExamPool = filterSem(SEMESTER_EXAM_BANK[sub.id] || []);
+  seededShuffle(rng, realExamPool).forEach((q, idx) => {
+    pushQ(Object.assign({}, q, { id: `sem_${sub.id}_${safeExamNo}_${idx}` }));
+  });
+
+  // Layer 2: Parametric Math & Science Exam Problems (fresh numbers per examNo 1..500!)
   if (sub.id === "toan7" || sub.id === "toan5") {
-    generateParametricMathQuestions(profile, sub.id, hkMode, rng, safeExamNo, isAllMode ? 120 : count).forEach(pushQ);
+    generateParametricMathQuestions(profile, sub.id, hkMode, rng, safeExamNo, isAllMode ? 100 : Math.max(wantCount, 20)).forEach(pushQ);
+  } else if (sub.id === "toan3" || sub.id === "toan1") {
+    generateParametricMathLop13(sub.id, hkMode, rng, safeExamNo, isAllMode ? 80 : Math.max(wantCount, 20)).forEach(pushQ);
+  } else if (sub.id === "khtn7") {
+    generateParametricKhtn7(hkMode, rng, safeExamNo, isAllMode ? 16 : 8).forEach(pushQ);
   }
 
-  // Layer 2: English Glossary MCQs (fresh per examNo, scaled to requested count!)
-  if (sub.id === "anh7" || sub.id === "anh5") {
-    generateEnglishGlossaryQuestions(sub.id, hkMode, rng, safeExamNo, isAllMode ? 300 : count).forEach(pushQ);
-  }
-
-  // Layer 3: Official curated SGK quizzes + user custom quizzes
-  const curated = filterSem([...(sub.quizzes || [])]); // 100% thuần SGK Kết nối tri thức, không trộn đề ngoài sách
+  // Layer 3: Official curated SGK quizzes (100% real knowledge questions)
+  const curated = filterSem([...(sub.quizzes || [])]);
   seededShuffle(rng, curated).forEach(pushQ);
 
-  // Layer 4: Flashcard-to-MCQ synthesizer
-  const fcs = filterSem(sub.flashcards || []);
-  const allFcBacks = (sub.flashcards || []).map(f => trimSentence(f.back, 115));
-  seededShuffle(rng, fcs).forEach((fc, idx) => {
-    const ans = trimSentence(fc.back, 115);
-    const dist = pickDistinctDistractors(rng, ans, allFcBacks, 3);
-    if (dist.length === 3) {
-      pushQ({
-        id: `fcq_${sub.id}_${fc.id}_${safeExamNo}_${idx}`, hk: fc.hk,
-        q: `${fc.front}`,
-        options: [ans, ...dist], correct: 0,
-        explain: `${fc.hint || sub.name}: ${fc.back}`
-      });
-    }
-  });
-
-  // Layer 5: Textbook Knowledge-to-MCQ synthesizer (3 distinct question templates per lesson)
-  const kList = filterSem(sub.knowledge || []);
-  const allTopics = (sub.knowledge || []).map(k => trimSentence(k.topic, 100));
-  const allMnemonics = (sub.knowledge || []).map(k => trimSentence(k.mnemonic, 115));
-  const allExamples = (sub.knowledge || []).map(k => trimSentence(k.example, 115));
-
-  seededShuffle(rng, kList).forEach((k, idx) => {
-    // Template A: Rule/Mnemonic -> Topic
-    const ansTopic = trimSentence(k.topic, 100);
-    const distTopics = pickDistinctDistractors(rng, ansTopic, allTopics, 3);
-    if (distTopics.length === 3) {
-      const excerpt = trimSentence(k.rule, 150);
-      pushQ({
-        id: `kq_t_${k.id}_${safeExamNo}_${idx}`, hk: k.hk,
-        q: `Nội dung trọng tâm sau thuộc bài học nào của môn ${sub.name}?\n"${excerpt}"`,
-        options: [ansTopic, ...distTopics], correct: 0,
-        explain: `${k.chapter} — ${k.topic}: ${k.mnemonic}`
-      });
-    }
-
-    // Template B: Topic -> Mnemonic / Core rule
-    const ansMn = trimSentence(k.mnemonic, 115);
-    const distMn = pickDistinctDistractors(rng, ansMn, allMnemonics, 3);
-    if (distMn.length === 3) {
-      pushQ({
-        id: `kq_m_${k.id}_${safeExamNo}_${idx}`, hk: k.hk,
-        q: `Theo SGK ${sub.name}, quy tắc / mẹo ghi nhớ đúng nhất cho bài "${k.topic}" là gì?`,
-        options: [ansMn, ...distMn], correct: 0,
-        explain: `${k.chapter}: ${k.rule}`
-      });
-    }
-
-    // Template C: Topic -> Practical Example
-    const ansEx = trimSentence(k.example, 115);
-    const distEx = pickDistinctDistractors(rng, ansEx, allExamples, 3);
-    if (distEx.length === 3) {
-      pushQ({
-        id: `kq_e_${k.id}_${safeExamNo}_${idx}`, hk: k.hk,
-        q: `Ví dụ vận dụng thực tế nào sau đây minh họa ĐÚNG cho bài "${k.topic}" (${sub.name})?`,
-        options: [ansEx, ...distEx], correct: 0,
-        explain: `${k.chapter} — ${k.topic}: ${k.example}`
-      });
-    }
-  });
-
-  // Layer 6 (when user chooses Tất cả or 30..100 câu): Add clean reverse-flashcard & true-statement templates
-  const l6Cap = isAllMode ? 9999 : (count + 12);
-  if (isAllMode || bank.length < count) {
-    const allFcFronts = (sub.flashcards || []).map(f => trimSentence(f.front, 115));
-    seededShuffle(rng, fcs).forEach((fc, idx) => {
-      if (bank.length >= l6Cap) return;
-      const ans = trimSentence(fc.front, 115);
-      const dist = pickDistinctDistractors(rng, ans, allFcFronts, 3);
-      if (dist.length === 3) {
-        pushQ({
-          id: `fcrev_${sub.id}_${fc.id}_${safeExamNo}_${idx}`, hk: fc.hk,
-          q: `Nội dung sau là câu trả lời cho câu hỏi nào của môn ${sub.name}?\n"${trimSentence(fc.back, 145)}"`,
-          options: [ans, ...dist], correct: 0,
-          explain: `${fc.hint || sub.name}: ${fc.front} → ${fc.back}`
-        });
-      }
-    });
-
-    const allRules = (sub.knowledge || []).map(k => trimSentence(k.rule, 118));
-    seededShuffle(rng, kList).forEach((k, idx) => {
-      if (bank.length >= l6Cap) return;
-      const ansRule = trimSentence(k.rule, 118);
-      const distRules = pickDistinctDistractors(rng, ansRule, allRules, 3);
-      if (distRules.length === 3) {
-        pushQ({
-          id: `kq_r_${k.id}_${safeExamNo}_${idx}`, hk: k.hk,
-          q: `Phát biểu nào sau đây nêu ĐÚNG kiến thức trọng tâm của bài "${k.topic}" (${sub.name})?`,
-          options: [ansRule, ...distRules], correct: 0,
-          explain: `${k.chapter} — ${k.topic}: ${k.rule}`
-        });
-      }
-    });
-
-    // Reverse example -> topic
-    seededShuffle(rng, kList).forEach((k, idx) => {
-      if (bank.length >= l6Cap) return;
-      const ansTopic = trimSentence(k.topic, 100);
-      const distTopics = pickDistinctDistractors(rng, ansTopic, allTopics, 3);
-      if (distTopics.length === 3) {
-        pushQ({
-          id: `kq_ex2t_${k.id}_${safeExamNo}_${idx}`, hk: k.hk,
-          q: `Ví dụ sau minh họa trực tiếp cho bài học nào trong SGK ${sub.name}?\n"${trimSentence(k.example, 145)}"`,
-          options: [ansTopic, ...distTopics], correct: 0,
-          explain: `${k.chapter} — ${k.topic}: ${k.mnemonic}`
-        });
-      }
-    });
+  // Layer 4: English Vocabulary-in-Context MCQs (supplementing authentic grammar/phonetics above)
+  if (sub.id === "anh7" || sub.id === "anh5") {
+    const needEng = isAllMode ? 150 : Math.max(8, wantCount - bank.length + 6);
+    generateEnglishGlossaryQuestions(sub.id, hkMode, rng, safeExamNo, needEng).forEach(pushQ);
   }
 
-  // Layer 7: If user requests a very large exam (e.g. 50 or 100 câu) on a compact subject in 1 semester,
-  // gently supplement with remaining lessons from the other semester of the same subject (clearly labeled by HK badge)
-  if (!isAllMode && bank.length < count && hkMode !== "all") {
-    const otherK = (sub.knowledge || []).filter(x => String(x.hk) !== String(hkMode));
-    const otherQ = (sub.quizzes || []).filter(x => String(x.hk) !== String(hkMode));
-    const otherFc = (sub.flashcards || []).filter(x => String(x.hk) !== String(hkMode));
-    seededShuffle(rng, otherQ).forEach(pushQ);
-    seededShuffle(rng, otherFc).forEach((fc, idx) => {
+  // Layer 5: Clean Factual Flashcards ONLY (real direct questions — ZERO meta "thuộc bài nào / mẹo ghi nhớ bài X")
+  if (isAllMode || bank.length < wantCount) {
+    const fcs = filterSem(sub.flashcards || []);
+    const allFcBacks = (sub.flashcards || []).map(f => trimSentence(f.back, 115));
+    seededShuffle(rng, fcs).forEach((fc, idx) => {
+      if (!isAllMode && bank.length >= wantCount + 6) return;
+      const frontText = String(fc.front || "").trim();
+      if (!frontText) return;
       const ans = trimSentence(fc.back, 115);
       const dist = pickDistinctDistractors(rng, ans, allFcBacks, 3);
       if (dist.length === 3) {
-        pushQ({ id: `fcq_sup_${sub.id}_${fc.id}_${safeExamNo}_${idx}`, hk: fc.hk, q: `${fc.front}`, options: [ans, ...dist], correct: 0, explain: `${fc.hint || sub.name}: ${fc.back}` });
+        pushQ({
+          id: `fcq_${sub.id}_${fc.id}_${safeExamNo}_${idx}`, hk: fc.hk,
+          q: frontText,
+          options: [ans, ...dist], correct: 0,
+          explain: `${fc.hint || sub.name}: ${fc.back}`
+        });
       }
     });
-    const allRules2 = (sub.knowledge || []).map(k => trimSentence(k.rule, 118));
-    seededShuffle(rng, otherK).forEach((k, idx) => {
-      const ansTopic = trimSentence(k.topic, 100);
-      const distT = pickDistinctDistractors(rng, ansTopic, allTopics, 3);
-      if (distT.length === 3) {
-        pushQ({ id: `kq_sup_t_${k.id}_${safeExamNo}_${idx}`, hk: k.hk, q: `Nội dung trọng tâm sau thuộc bài học nào của môn ${sub.name}?\n"${trimSentence(k.rule, 150)}"`, options: [ansTopic, ...distT], correct: 0, explain: `${k.chapter} — ${k.topic}: ${k.mnemonic}` });
-      }
-      const ansMn = trimSentence(k.mnemonic, 115);
-      const distM = pickDistinctDistractors(rng, ansMn, allMnemonics, 3);
-      if (distM.length === 3) {
-        pushQ({ id: `kq_sup_m_${k.id}_${safeExamNo}_${idx}`, hk: k.hk, q: `Theo SGK ${sub.name}, quy tắc / mẹo ghi nhớ đúng nhất cho bài "${k.topic}" là gì?`, options: [ansMn, ...distM], correct: 0, explain: `${k.chapter}: ${k.rule}` });
-      }
-      const ansEx = trimSentence(k.example, 115);
-      const distE = pickDistinctDistractors(rng, ansEx, allExamples, 3);
-      if (distE.length === 3) {
-        pushQ({ id: `kq_sup_e_${k.id}_${safeExamNo}_${idx}`, hk: k.hk, q: `Ví dụ vận dụng thực tế nào sau đây minh họa ĐÚNG cho bài "${k.topic}" (${sub.name})?`, options: [ansEx, ...distE], correct: 0, explain: `${k.chapter} — ${k.topic}: ${k.example}` });
-      }
-      const ansR = trimSentence(k.rule, 118);
-      const distR = pickDistinctDistractors(rng, ansR, allRules2, 3);
-      if (distR.length === 3) {
-        pushQ({ id: `kq_sup_r_${k.id}_${safeExamNo}_${idx}`, hk: k.hk, q: `Phát biểu nào sau đây nêu ĐÚNG kiến thức trọng tâm của bài "${k.topic}" (${sub.name})?`, options: [ansR, ...distR], correct: 0, explain: `${k.chapter} — ${k.topic}: ${k.rule}` });
+  }
+
+  // Layer 6: If user requests a large exam on a compact subject in 1 semester,
+  // supplement ONLY with real semester exam questions, SGK quizzes & direct factual flashcards from the other semester (ZERO meta templates)
+  if (!isAllMode && bank.length < count && hkMode !== "all") {
+    const otherSemBank = (SEMESTER_EXAM_BANK[sub.id] || []).filter(x => String(x.hk) !== String(hkMode));
+    seededShuffle(rng, otherSemBank).forEach((q, idx) => {
+      pushQ(Object.assign({}, q, { id: `sem_sup_${sub.id}_${safeExamNo}_${idx}` }));
+    });
+    const otherQ = (sub.quizzes || []).filter(x => String(x.hk) !== String(hkMode));
+    seededShuffle(rng, otherQ).forEach(pushQ);
+    const otherFc = (sub.flashcards || []).filter(x => String(x.hk) !== String(hkMode));
+    const allFcBacks2 = (sub.flashcards || []).map(f => trimSentence(f.back, 115));
+    seededShuffle(rng, otherFc).forEach((fc, idx) => {
+      const frontText = String(fc.front || "").trim();
+      if (!frontText) return;
+      const ans = trimSentence(fc.back, 115);
+      const dist = pickDistinctDistractors(rng, ans, allFcBacks2, 3);
+      if (dist.length === 3) {
+        pushQ({
+          id: `fcq_sup_${sub.id}_${fc.id}_${safeExamNo}_${idx}`, hk: fc.hk,
+          q: frontText, options: [ans, ...dist], correct: 0,
+          explain: `${fc.hint || sub.name}: ${fc.back}`
+        });
       }
     });
   }
@@ -17836,7 +18125,7 @@ function renderQuiz() {
             return `
               <div class="bg-white rounded-2xl p-4 border ${isRight ? 'border-emerald-200' : 'border-rose-200'} shadow-sm">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="font-bold text-sm text-slate-900 whitespace-pre-line">${semBadgeHtml(item.hk)} <span class="text-indigo-600">Câu ${i + 1}:</span> ${escapeHtml(item.q)}</div>
+                  <div class="font-bold text-sm text-slate-900 whitespace-pre-line">${semBadgeHtml(item.hk)} ${item.tag ? `<span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 mr-1">${escapeHtml(item.tag)}</span>` : ''}<span class="text-indigo-600">Câu ${i + 1}:</span> ${escapeHtml(item.q)}</div>
                   <span class="shrink-0 text-xs font-extrabold px-2 py-0.5 rounded-lg ${isRight ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isRight ? 'Đúng' : 'Sai'}</span>
                 </div>
                 <div class="mt-2 text-xs space-y-1">
@@ -17872,6 +18161,7 @@ function renderQuiz() {
         <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-400">
           ${semBadgeHtml(item.hk)}
           <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Câu ${sess.idx + 1}</span>
+          ${item.tag ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">📌 ${escapeHtml(item.tag)}</span>` : ''}
           ${sess.isExam500 ? `<span class="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700">Bộ 500 Đề • Đề số ${sess.examNo}</span>` : ''}
         </div>
         <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHtml(item.q)}</h3>
