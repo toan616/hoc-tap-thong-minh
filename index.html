@@ -15934,9 +15934,11 @@ function showToast(msg) {
 }
 
 function calcTimoScoreXP(pct) {
-  if (pct >= 100) return 80;
-  if (pct >= 90) return 50;
-  if (pct >= 80) return 30;
+  if (pct >= 100) return 500;
+  if (pct >= 90) return 320;
+  if (pct >= 80) return 220;
+  if (pct >= 70) return 140;
+  if (pct >= 60) return 80;
   return 0;
 }
 function calcQuizScoreXP(pct) {
@@ -15946,12 +15948,7 @@ function calcQuizScoreXP(pct) {
   return 0;
 }
 function calcIeltsScoreXP(pct) {
-  if (pct >= 100) return 200;
-  if (pct >= 90) return 130;
-  if (pct >= 80) return 80;
-  if (pct >= 70) return 50;
-  if (pct >= 60) return 30;
-  return 0;
+  return calcTimoScoreXP(pct);
 }
 function addXP(points) {
   const u = store.profiles[appState.profile];
@@ -16410,14 +16407,16 @@ function renderTimo() {
         <!-- CHÚ THÍCH THƯỞNG XP TIMO CHO CON -->
         <div class="rounded-2xl p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="text-xs text-amber-950">
-            <span class="font-extrabold">⚡ Luật thưởng XP Ôn thi TIMO:</span>
-            Làm đúng từ <b>80%</b> trở lên mới được cộng XP!
-            <span class="text-rose-700 font-bold">(Dưới 80% = 0 XP — con đọc kỹ đề nhé!)</span>
+            <span class="font-extrabold">⚡ Luật thưởng XP Ôn thi TIMO (Bằng IELTS):</span>
+            Làm đúng từ <b>60%</b> trở lên là có thưởng XP!
+            <span class="text-rose-700 font-bold">(Dưới 60% = 0 XP)</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap shrink-0 text-[11px] font-extrabold">
-            <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +30 XP</span>
-            <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +50 XP</span>
-            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +80 XP 🏆</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +80 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +140 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +220 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +320 XP</span>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +500 XP 🏆</span>
           </div>
         </div>
 
@@ -16713,7 +16712,7 @@ function renderTimo() {
       addXP(timoXp);
       showToast(`🏆 TIMO đúng ${timoPct}%! Nhận thưởng +${timoXp} XP!`);
     } else {
-      showToast(`💪 TIMO đúng ${timoPct}% (cần đạt từ 80% trở lên mới được cộng XP nhé!)`);
+      showToast(`💪 TIMO đúng ${timoPct}% (cần đạt từ 60% trở lên mới được cộng XP nhé!)`);
     }
     trackDailyQuest("math", sess.items.length || 1);
     saveData();
@@ -18742,6 +18741,22 @@ function mapSubjectToQuestKey(subId) {
   return null;
 }
 
+function jumpToQuestPractice(questKey) {
+  const grade = getProfileGrade(appState.profile);
+  const subs = (CURRICULUM[grade] && CURRICULUM[grade].subjects) ? CURRICULUM[grade].subjects : [];
+  const matchedSub = subs.find(s => mapSubjectToQuestKey(s.id) === questKey);
+  if (matchedSub) {
+    appState.subjectId = matchedSub.id;
+  }
+  appState.tab = "quiz";
+  appState.quizSession = null;
+  renderAll();
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
+  if (typeof showToast === "function") {
+    showToast(`🚀 Đã mở Trắc nghiệm môn ${matchedSub ? matchedSub.name : "học"} — bắt đầu làm ngay nhé!`);
+  }
+}
+
 function getDailyQuestDefsForGrade(grade) {
   const isGrade7 = grade === "2014";
   const litLabel = isGrade7 ? "Ngữ văn 7" : "Tiếng Việt (Văn)";
@@ -19102,7 +19117,7 @@ function renderRewards() {
           const claimed = !!(qs.claimed && qs.claimed[q.key]);
           const pct = Math.round((cur / q.target) * 100);
           return `
-            <div class="rounded-2xl p-4 border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : done ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-slate-50/60'} flex flex-col justify-between gap-3">
+            <div ${!done && !claimed ? `data-go-quest-card="${q.key}"` : ""} class="rounded-2xl p-4 border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : done ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition'} flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="text-xl">${q.icon}</span>
@@ -19121,7 +19136,7 @@ function renderRewards() {
                   ? `<div class="w-full py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold text-center">✅ Đã nhận thưởng</div>`
                   : done
                     ? `<button type="button" data-claim-q="${q.key}" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">🎁 Nhận ngay +${q.reward} XP</button>`
-                    : `<div class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-xs font-bold text-center">Đang thực hiện...</div>`
+                    : `<button type="button" data-go-quest="${q.key}" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition active:scale-[0.98]">🚀 Làm ngay (Còn ${q.target - cur} câu) →</button>`
                 }
               </div>
             </div>
@@ -19144,7 +19159,7 @@ function renderRewards() {
           const claimed = !!(wqs.claimed && wqs.claimed[q.key]);
           const pct = Math.round((cur / q.target) * 100);
           return `
-            <div class="rounded-2xl p-4 border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : done ? 'border-violet-300 bg-violet-50/60' : 'border-slate-200 bg-slate-50/60'} flex flex-col justify-between gap-3">
+            <div ${!done && !claimed ? `data-go-quest-card="${q.key}"` : ""} class="rounded-2xl p-4 border ${claimed ? 'border-emerald-200 bg-emerald-50/40' : done ? 'border-violet-300 bg-violet-50/60' : 'border-slate-200 bg-slate-50/60 hover:border-violet-300 hover:bg-violet-50/30 cursor-pointer transition'} flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="text-xl">${q.icon}</span>
@@ -19163,7 +19178,7 @@ function renderRewards() {
                   ? `<div class="w-full py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold text-center">✅ Đã nhận thưởng tuần</div>`
                   : done
                     ? `<button type="button" data-claim-wq="${q.key}" class="w-full py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-sm transition">🎁 Nhận ngay +${q.reward} XP</button>`
-                    : `<div class="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-xs font-bold text-center">Còn ${q.target - cur} nữa...</div>`
+                    : `<button type="button" data-go-quest="${q.key}" class="w-full py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-sm transition active:scale-[0.98]">🚀 Làm ngay (Còn ${q.target - cur} câu) →</button>`
                 }
               </div>
             </div>
@@ -19248,25 +19263,27 @@ function renderRewards() {
         <div class="rounded-2xl p-3.5 bg-amber-50/70 border border-amber-200 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="font-extrabold text-sm text-amber-950">🏆 Ôn thi TIMO</div>
-            <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 80% = 0 XP</span>
+            <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 60% = 0 XP</span>
           </div>
           <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
-            <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +30 XP</span>
-            <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +50 XP</span>
-            <span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white">100%: +80 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +80 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +140 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-amber-200 text-amber-800">80–89%: +220 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +320 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-amber-500 text-white">100%: +500 XP</span>
           </div>
         </div>
         <div class="rounded-2xl p-3.5 bg-emerald-50/70 border border-emerald-200 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-extrabold text-sm text-emerald-950">🌍 Kho 500 Đề IELTS <span class="text-[11px] font-bold text-emerald-700">(Thưởng cao nhất!)</span></div>
+            <div class="font-extrabold text-sm text-emerald-950">🌍 Kho 500 Đề IELTS <span class="text-[11px] font-bold text-emerald-700">(Bằng TIMO)</span></div>
             <span class="text-[10px] font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full border border-rose-200">Dưới 60% = 0 XP</span>
           </div>
           <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
-            <span class="px-2 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +30 XP</span>
-            <span class="px-2 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +50 XP</span>
-            <span class="px-2 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +80 XP</span>
-            <span class="px-2 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +130 XP</span>
-            <span class="px-2 py-1 rounded-xl bg-emerald-600 text-white">100%: +200 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +80 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +140 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +220 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +320 XP</span>
+            <span class="px-2 py-1 rounded-xl bg-emerald-600 text-white">100%: +500 XP</span>
           </div>
         </div>
         <div class="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-200 space-y-1.5">
@@ -19410,6 +19427,19 @@ function renderRewards() {
       playTone("win"); fireConfetti();
       showToast(`🎉 Nhận thưởng nhiệm vụ ngày: +${def.reward} XP!`);
       renderRewards();
+    });
+  });
+
+  container.querySelectorAll("[data-go-quest]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      jumpToQuestPractice(btn.dataset.goQuest);
+    });
+  });
+  container.querySelectorAll("[data-go-quest-card]").forEach(card => {
+    card.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      jumpToQuestPractice(card.dataset.goQuestCard);
     });
   });
 
@@ -21294,11 +21324,11 @@ function renderIelts() {
               <span class="px-2.5 py-0.5 rounded-full bg-white border border-rose-200 text-rose-600 text-[11px] font-extrabold">Dưới 60% = 0 XP</span>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] sm:text-xs font-extrabold">
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +30 XP</span>
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +50 XP</span>
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +80 XP</span>
-              <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +130 XP</span>
-              <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white">100%: +200 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-emerald-200 text-emerald-700">60–69%: +80 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-teal-300 text-teal-700">70–79%: +140 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-amber-800">80–89%: +220 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-orange-700">90–99%: +320 XP</span>
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white">100%: +500 XP 🏆</span>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
@@ -21355,7 +21385,7 @@ function renderIelts() {
                 <div class="text-xs font-extrabold uppercase tracking-wide text-emerald-100">Kết quả Đề thi thử IELTS #${sess.examNo}</div>
                 <div class="text-2xl sm:text-3xl font-black mt-1">Điểm: ${correctTotal}/${sess.questions.length} câu (${resPct}%) • Band ${band}</div>
                 <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl ${resXp > 0 ? "bg-amber-400 text-slate-900" : "bg-white/20 text-white"} text-xs sm:text-sm font-black">
-                  ${resXp > 0 ? `🎉 Thưởng +${resXp} XP (Mốc ${resPct}%)` : "💪 Đạt từ 60% trở lên để nhận thưởng XP (+30 đến +200 XP) nhé!"}
+                  ${resXp > 0 ? `🎉 Thưởng +${resXp} XP (Mốc ${resPct}%)` : "💪 Đạt từ 60% trở lên để nhận thưởng XP (+80 đến +500 XP) nhé!"}
                 </div>
               </div>
               <div class="flex gap-2">
@@ -21595,9 +21625,14 @@ function initEvents() {
   document.getElementById("btn-close-auth").addEventListener("click", () => { authModal.classList.add("hidden"); authModal.classList.remove("flex"); });
   document.getElementById("tab-auth-login").addEventListener("click", () => { document.getElementById("panel-auth-login").classList.remove("hidden"); document.getElementById("panel-auth-register").classList.add("hidden"); document.getElementById("tab-auth-login").className = "flex-1 py-2 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-sm"; document.getElementById("tab-auth-register").className = "flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600"; });
   document.getElementById("tab-auth-register").addEventListener("click", () => { document.getElementById("panel-auth-login").classList.add("hidden"); document.getElementById("panel-auth-register").classList.remove("hidden"); document.getElementById("tab-auth-register").className = "flex-1 py-2 rounded-lg text-xs font-extrabold bg-white text-emerald-700 shadow-sm"; document.getElementById("tab-auth-login").className = "flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600"; });
+  const triggerLoginOnEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("btn-do-login").click(); } };
+  const loginUIn = document.getElementById("login-username");
+  const loginPIn = document.getElementById("login-password");
+  if (loginUIn) loginUIn.addEventListener("keydown", triggerLoginOnEnter);
+  if (loginPIn) loginPIn.addEventListener("keydown", triggerLoginOnEnter);
   document.getElementById("btn-do-login").addEventListener("click", () => {
     const u = document.getElementById("login-username").value.trim().toLowerCase(), p = document.getElementById("login-password").value.trim();
-    let found = store.accounts.find(a => a.username === u && a.password === p);
+    let found = store.accounts.find(a => String(a.username || "").trim().toLowerCase() === u && String(a.password || "").trim() === p);
     if (!found && u === "bo" && p === "1234" && !store.accounts.some(a => a.username === "bo")) {
       const def = createDefaultStore();
       if (!Array.isArray(store.families)) store.families = [];
@@ -21628,6 +21663,9 @@ function initEvents() {
     if (typeof isFamilyApproved === "function" && found.role !== "admin" && !isFamilyApproved(found.familyId)) {
       appState.tab = "parent";
     }
+    const isStudRole = found.role !== "admin" && found.role !== "parent" && found.role !== "viewer";
+    if (isStudRole && appState.tab === "parent") appState.tab = "knowledge";
+    if (loginPIn) loginPIn.value = "";
     store.isAuthenticated = true; store.loggedOut = false; saveData(); authModal.classList.add("hidden"); authModal.classList.remove("flex"); if (typeof syncAuthModalState === "function") syncAuthModalState(); showToast(`Đăng nhập thành công: ${found.displayName}`); renderAll();
   });
   document.getElementById("btn-do-register").addEventListener("click", () => {
@@ -24282,6 +24320,11 @@ renderQuickAccountList = function() {
     btn.addEventListener("click", () => {
       const acc = store.accounts.find(x => x.id === btn.dataset.quickAcc); if (!acc) return;
       store.activeAccountId = acc.id;
+      store.isAuthenticated = true;
+      store.loggedOut = false;
+      appState.quizSession = null; appState.timoSession = null; appState.ieltsSession = null; appState.matchSession = null;
+      const isStudRole = acc.role !== "admin" && acc.role !== "parent" && acc.role !== "viewer";
+      if (isStudRole && appState.tab === "parent") appState.tab = "knowledge";
       const allowed = getAccessibleProfileIds(acc);
       if (allowed.length) {
         appState.profile = allowed[0];
@@ -24290,6 +24333,7 @@ renderQuickAccountList = function() {
       saveData();
       document.getElementById("modal-auth").classList.add("hidden");
       document.getElementById("modal-auth").classList.remove("flex");
+      if (typeof syncAuthModalState === "function") syncAuthModalState();
       showToast(`Xin chào ${acc.displayName}!`);
       renderAll();
     });
