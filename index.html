@@ -22238,12 +22238,88 @@ function _jsonpShorten(endpoint, longUrl, timeoutMs = 4500) {
   });
 }
 
+function _isValidShortUrl(u, orig) {
+  if (!u || typeof u !== "string") return false;
+  const clean = u.trim();
+  return /^https:\/\/[^\s<>"']{6,90}$/i.test(clean) && clean.length < orig.length;
+}
+
+async function _fetchTextShorten(url, longUrl, timeoutMs = 5000) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, timeoutMs) : null;
+  try {
+    const res = await fetch(url, { method: "GET", mode: "cors", signal: ctrl ? ctrl.signal : undefined });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const txt = (await res.text()).trim();
+    return _isValidShortUrl(txt, longUrl) ? txt : null;
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+}
+
+async function _fetchSpooMe(longUrl, timeoutMs = 5000) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, timeoutMs) : null;
+  try {
+    const res = await fetch("https://spoo.me/", {
+      method: "POST",
+      mode: "cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+      body: "url=" + encodeURIComponent(longUrl),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const u = data && (data.short_url || data.shorturl || data.url);
+    return _isValidShortUrl(u, longUrl) ? u.trim() : null;
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+}
+
+function _raceFirstValid(promises) {
+  return new Promise((resolve) => {
+    let remaining = promises.length;
+    let done = false;
+    if (!remaining) { resolve(null); return; }
+    promises.forEach(p => {
+      Promise.resolve(p).then(val => {
+        if (!done && val) {
+          done = true;
+          resolve(val);
+        } else {
+          remaining--;
+          if (!done && remaining === 0) resolve(null);
+        }
+      }).catch(() => {
+        remaining--;
+        if (!done && remaining === 0) resolve(null);
+      });
+    });
+  });
+}
+
 async function shortenInviteUrl(longUrl) {
   if (!longUrl || !/^https?:\/\//i.test(longUrl)) return longUrl;
-  const s1 = await _jsonpShorten("https://is.gd/create.php", longUrl, 4500);
-  if (s1) return s1;
-  const s2 = await _jsonpShorten("https://v.gd/create.php", longUrl, 4500);
-  if (s2) return s2;
+  const enc = encodeURIComponent(longUrl);
+  // Wave 1: 3 independent fast providers in parallel (TinyURL + Clck.ru + is.gd JSONP)
+  const w1 = await _raceFirstValid([
+    _fetchTextShorten("https://tinyurl.com/api-create.php?url=" + enc, longUrl, 5000),
+    _fetchTextShorten("https://clck.ru/--?url=" + enc, longUrl, 5000),
+    _jsonpShorten("https://is.gd/create.php", longUrl, 5000).then(u => _isValidShortUrl(u, longUrl) ? u.trim() : null)
+  ]);
+  if (w1) return w1;
+  // Wave 2: 3 backup independent providers in parallel (spoo.me + da.gd + v.gd JSONP)
+  const w2 = await _raceFirstValid([
+    _fetchSpooMe(longUrl, 5000),
+    _fetchTextShorten("https://da.gd/s?url=" + enc, longUrl, 5000),
+    _jsonpShorten("https://v.gd/create.php", longUrl, 5000).then(u => _isValidShortUrl(u, longUrl) ? u.trim() : null)
+  ]);
+  if (w2) return w2;
   return longUrl;
 }
 
@@ -24109,8 +24185,10 @@ const _prevProcessInviteHash = processInviteHash;
 processInviteHash = function() {
   try {
     const h = window.location.hash || "";
-    if (!h.startsWith("#invite=")) return false;
-    const payload = decodeUtf8Base64(h.slice("#invite=".length));
+    const qsInvite = (new URLSearchParams(window.location.search || "")).get("invite") || "";
+    const rawInvite = h.startsWith("#invite=") ? h.slice("#invite=".length) : qsInvite;
+    if (!rawInvite) return false;
+    const payload = decodeUtf8Base64(rawInvite);
     if (!payload || !payload.family || !Array.isArray(payload.accounts)) return false;
     const fid = payload.family.id;
     const approvedFam = Object.assign({}, payload.family, { status: "approved", isRoot: false });
@@ -24571,7 +24649,7 @@ renderParent = function() {
                   ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">⏳ Đang rút gọn link...</span>'
                   : (appState.lastInviteInfo.shortLink
                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">⚡ Đã rút gọn sẵn</span>'
-                    : '')}
+                    : '<button id="btn-retry-inv-short" type="button" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-extrabold">🔄 Thử rút gọn lại</button>')}
               </div>
               <div class="flex gap-2">
                 <button id="btn-copy-inv-link" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">📋 Copy Link Mời</button>
@@ -24692,7 +24770,7 @@ renderParent = function() {
               ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">⏳ Đang rút gọn...</span>'
               : (appState.lastMemberLinkInfo.shortLink
                 ? '<span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px]">⚡ Đã rút gọn</span>'
-                : '')}
+                : '<button id="btn-retry-member-short" type="button" class="px-2 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-extrabold">🔄 Thử rút gọn lại</button>')}
           </div>
           <div class="flex gap-2">
             <button id="btn-copy-member-link" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">📋 Copy Link</button>
@@ -24846,12 +24924,18 @@ renderParent = function() {
 
   const doCopyMemberLink = () => {
     if (!appState.lastMemberLinkInfo) return;
-    copyTextSafe(appState.lastMemberLinkInfo.shortLink || appState.lastMemberLinkInfo.link, "✅ Đã copy Link đăng nhập rút gọn!");
+    const isShort = Boolean(appState.lastMemberLinkInfo.shortLink);
+    copyTextSafe(appState.lastMemberLinkInfo.shortLink || appState.lastMemberLinkInfo.link, isShort ? "✅ Đã copy Link đăng nhập rút gọn!" : "✅ Đã copy Link đăng nhập đầy đủ!");
   };
   const copyMemBtn = document.getElementById("btn-copy-member-link");
   if (copyMemBtn && appState.lastMemberLinkInfo) copyMemBtn.addEventListener("click", doCopyMemberLink);
   const tapMemBtn = document.getElementById("btn-tap-member-link");
   if (tapMemBtn && appState.lastMemberLinkInfo) tapMemBtn.addEventListener("click", doCopyMemberLink);
+  const retryMemBtn = document.getElementById("btn-retry-member-short");
+  if (retryMemBtn && appState.lastMemberLinkInfo) retryMemBtn.addEventListener("click", () => {
+    triggerAutoShortenInvite(appState.lastMemberLinkInfo);
+    renderParent();
+  });
   const closeMemBtn = document.getElementById("btn-close-member-link");
   if (closeMemBtn) closeMemBtn.addEventListener("click", () => { appState.lastMemberLinkInfo = null; renderParent(); });
 
@@ -24896,12 +24980,18 @@ renderParent = function() {
 
     const doCopyInvLink = () => {
       if (!appState.lastInviteInfo) return;
-      copyTextSafe(appState.lastInviteInfo.shortLink || appState.lastInviteInfo.link, "✅ Đã copy Link Mời rút gọn!");
+      const isShort = Boolean(appState.lastInviteInfo.shortLink);
+      copyTextSafe(appState.lastInviteInfo.shortLink || appState.lastInviteInfo.link, isShort ? "✅ Đã copy Link Mời rút gọn!" : "✅ Đã copy Link Mời đầy đủ!");
     };
     const copyLinkBtn = document.getElementById("btn-copy-inv-link");
     if (copyLinkBtn && appState.lastInviteInfo) copyLinkBtn.addEventListener("click", doCopyInvLink);
     const tapInvBtn = document.getElementById("btn-tap-inv-link");
     if (tapInvBtn && appState.lastInviteInfo) tapInvBtn.addEventListener("click", doCopyInvLink);
+    const retryInvBtn = document.getElementById("btn-retry-inv-short");
+    if (retryInvBtn && appState.lastInviteInfo) retryInvBtn.addEventListener("click", () => {
+      triggerAutoShortenInvite(appState.lastInviteInfo);
+      renderParent();
+    });
     const copyZaloBtn = document.getElementById("btn-copy-inv-zalo");
     if (copyZaloBtn && appState.lastInviteInfo) copyZaloBtn.addEventListener("click", () => copyTextSafe(appState.lastInviteInfo.zaloMsg, "💬 Đã copy tin nhắn mời Zalo kèm link rút gọn!"));
 
@@ -24947,7 +25037,8 @@ renderParent = function() {
         const link = buildFamilyInviteLink(fam.id);
         const pAcc = store.accounts.find(a => a.familyId === fam.id && a.role === "parent");
         const zaloMsg = `✅ Admin đã xác nhận cho ${fam.name}!\n👉 Bấm link này để mở khóa không gian riêng của gia đình bạn: ${link}\n🔐 Tài khoản Phụ huynh: ${pAcc ? pAcc.username + " / MK: " + pAcc.password : ""}`;
-        appState.lastInviteInfo = { familyId: fam.id, familyName: fam.name, link, zaloMsg };
+        appState.lastInviteInfo = { familyId: fam.id, familyName: fam.name, link, shortLink: "", shortening: true, zaloMsg };
+        triggerAutoShortenInvite(appState.lastInviteInfo);
         playTone("correct");
         showToast(`✅ Đã xác nhận "${fam.name}" & tạo Link Kích Hoạt gửi lại!`);
         renderAll();
